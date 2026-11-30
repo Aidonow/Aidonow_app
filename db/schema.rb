@@ -10,9 +10,61 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_145614) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_150810) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "events", force: :cascade do |t|
+    t.string "destination"
+    t.time "time_from"
+    t.time "time_to"
+    t.bigint "user_id", null: false
+    t.string "title"
+    t.string "category"
+    t.string "invitation_link"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_events_on_user_id"
+  end
+
+  create_table "invitations", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.bigint "user_id", null: false
+    t.string "status"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_invitations_on_event_id"
+    t.index ["user_id"], name: "index_invitations_on_user_id"
+  end
+
+  create_table "preferences", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "event_id", null: false
+    t.string "foods"
+    t.string "interests"
+    t.string "budgets"
+    t.string "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_preferences_on_event_id"
+    t.index ["user_id"], name: "index_preferences_on_user_id"
+  end
+
+  create_table "results", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.string "content"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_results_on_event_id"
+  end
+
+  create_table "suggestions", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.string "content"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_suggestions_on_event_id"
+  end
 
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
@@ -25,4 +77,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_145614) do
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
+
+  create_table "votes", force: :cascade do |t|
+    t.bigint "suggestion_id", null: false
+    t.integer "rating"
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["suggestion_id"], name: "index_votes_on_suggestion_id"
+    t.index ["user_id"], name: "index_votes_on_user_id"
+  end
+
+  add_foreign_key "events", "users"
+  add_foreign_key "invitations", "events"
+  add_foreign_key "invitations", "users"
+  add_foreign_key "preferences", "events"
+  add_foreign_key "preferences", "users"
+  add_foreign_key "results", "events"
+  add_foreign_key "suggestions", "events"
+  add_foreign_key "votes", "suggestions"
+  add_foreign_key "votes", "users"
 end
