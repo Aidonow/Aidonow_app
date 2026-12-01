@@ -1,0 +1,12 @@
+<div class="container my-5" style="max-width: 600px;">
+  <h1 class="mb-4">New event</h1>
+
+  <%= simple_form_for @event do |f| %>
+    <%= f.input :title %>
+    <%= f.input :category, collection: Event::CATEGORIES, label_method: :capitalize, include_blank: false %>
+    <%= f.input :destination %>
+    <%= f.input :time_from, as: :datetime, html5: true, label: "Departure" %>
+    <%= f.input :time_to, as: :datetime, html5: true, label: "Return" %>
+    <%= f.button :submit, "Create event", class: "btn btn-primary" %>
+  <% end %>
+</div>

@@ -10,20 +10,20 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_150810) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_162634) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "events", force: :cascade do |t|
     t.string "destination"
-    t.time "time_from"
-    t.time "time_to"
     t.bigint "user_id", null: false
     t.string "title"
     t.string "category"
     t.string "invitation_link"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "time_from"
+    t.datetime "time_to"
     t.index ["user_id"], name: "index_events_on_user_id"
   end
 
