@@ -1,22 +1,31 @@
 class Invitation < ApplicationRecord
-  STATUSES = %w[pending accepted declined].freeze
-
   belongs_to :event
   belongs_to :user
 
-  attribute :status, :string, default: "pending"
+  # validate: true => erreur de validation au lieu d'une ArgumentError
+  # si on passe un statut inconnu
+  enum :status, { pending: "pending", accepted: "accepted", declined: "declined" },
+       default: "pending", validate: true
 
-  validates :status, inclusion: { in: STATUSES }
-  validates :user_id, uniqueness: { scope: :event_id, message: "is already invited" }
-  validate :organizer_not_invited
+  validates :status, presence: true
+  validates :user_id, uniqueness: { scope: :event_id,
+                                    message: "est déjà invité à cet événement" }
 
-  STATUSES.each do |s|
-    define_method("#{s}?") { status == s }
-  end
+  validate :organizer_cannot_be_invited
+  validate :event_must_not_be_over, on: :create
 
   private
 
-  def organizer_not_invited
-    errors.add(:user, "is the organizer") if event && user && event.organizer?(user)
+  def organizer_cannot_be_invited
+    return unless event && user_id == event.user_id
+
+    errors.add(:user, "est l'organisateur de l'événement")
+  end
+
+  # Empêche d'inviter quelqu'un à un événement déjà terminé
+  def event_must_not_be_over
+    return unless event&.time_to.present? && event.time_to < Time.current
+
+    errors.add(:event, "est déjà terminé")
   end
 end
