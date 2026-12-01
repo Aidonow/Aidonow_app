@@ -1,0 +1,13 @@
+<div class="container page" data-controller="trip-duration">
+  <h1 class="page-title">Edit trip</h1>
+  <p class="page-subtitle">Changing the dates or destination will update the AI's suggestions.</p>
+
+  <%= render "form", event: @event %>
+</div>
+
+<div class="action-bar">
+  <div class="container d-flex gap-2">
+    <%= link_to "Cancel", event_path(@event), class: "btn btn-ghost btn-lg w-50" %>
+    <button type="submit" form="trip-form" class="btn btn-primary btn-lg w-50">Save changes</button>
+  </div>
+</div>

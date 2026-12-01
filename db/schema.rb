@@ -47,6 +47,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_110000) do
     t.string "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "constraints"
+    t.string "message"
     t.index ["event_id"], name: "index_preferences_on_event_id"
     t.index ["user_id"], name: "index_preferences_on_user_id"
   end

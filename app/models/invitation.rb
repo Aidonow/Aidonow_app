@@ -1,31 +1,30 @@
 class Invitation < ApplicationRecord
+  STATUSES = %w[pending accepted declined].freeze
+
   belongs_to :event
   belongs_to :user
 
-  # validate: true => erreur de validation au lieu d'une ArgumentError
-  # si on passe un statut inconnu
-  enum :status, { pending: "pending", accepted: "accepted", declined: "declined" },
-       default: "pending", validate: true
+  attribute :status, :string, default: "pending"
 
-  validates :status, presence: true
-  validates :user_id, uniqueness: { scope: :event_id,
-                                    message: "est déjà invité à cet événement" }
+  # Someone removed from the trip loses their profile and votes for it
+  after_destroy :remove_participation
 
-  validate :organizer_cannot_be_invited
-  validate :event_must_not_be_over, on: :create
+  validates :status, inclusion: { in: STATUSES }
+  validates :user_id, uniqueness: { scope: :event_id, message: "is already invited" }
+  validate :organizer_not_invited
+
+  STATUSES.each do |s|
+    define_method("#{s}?") { status == s }
+  end
 
   private
 
-  def organizer_cannot_be_invited
-    return unless event && user_id == event.user_id
-
-    errors.add(:user, "est l'organisateur de l'événement")
+  def remove_participation
+    event.preferences.where(user: user).destroy_all
+    Vote.where(user: user, suggestion_id: event.suggestion_ids).destroy_all
   end
 
-  # Empêche d'inviter quelqu'un à un événement déjà terminé
-  def event_must_not_be_over
-    return unless event&.time_to.present? && event.time_to < Time.current
-
-    errors.add(:event, "est déjà terminé")
+  def organizer_not_invited
+    errors.add(:user, "is the organizer") if event && user && event.organizer?(user)
   end
 end

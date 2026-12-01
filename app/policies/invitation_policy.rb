@@ -11,6 +11,16 @@ class InvitationPolicy < ApplicationPolicy
     record.event.organizer?(user)
   end
 
+  # Only the organizer removes someone from the trip
+  def destroy?
+    record.event.organizer?(user)
+  end
+
+  # Anyone holding the link can join, except the organizer
+  def join?
+    !record.event.organizer?(user)
+  end
+
   # Only the invited user answers (accept / decline)
   def update?
     record.user == user

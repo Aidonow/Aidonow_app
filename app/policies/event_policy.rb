@@ -5,10 +5,6 @@ class EventPolicy < ApplicationPolicy
     end
   end
 
-  def index?
-    true
-  end
-
   def show?
     record.participant?(user)
   end

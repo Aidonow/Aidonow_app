@@ -1,11 +1,5 @@
 class EventsController < ApplicationController
-  before_action :set_event, only: [:show, :destroy]
-
-  def index
-    events = policy_scope(Event).preload(:user, invitations: :user).order(:time_from)
-    @upcoming, @past = events.partition(&:upcoming?)
-    @past.reverse!
-  end
+  before_action :set_event, only: [:show, :edit, :update, :destroy]
 
   def show
     @organizer = policy(@event).destroy?
@@ -29,9 +23,20 @@ class EventsController < ApplicationController
     end
   end
 
+  def edit
+  end
+
+  def update
+    if @event.update(event_params)
+      redirect_to @event, notice: "Trip updated.", status: :see_other
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
   def destroy
     @event.destroy
-    redirect_to events_path, notice: "Event deleted.", status: :see_other
+    redirect_to root_path, notice: "Trip deleted.", status: :see_other
   end
 
   private
