@@ -1,28 +1,43 @@
-// This is where you override default Bootstrap variables
-// 1. Find all Bootstrap variables that you can override at the end of each component's documentation under the `Sass variables` anchor
-// e.g. here are the ones you can override for the navbar https://getbootstrap.com/docs/5.3/components/navbar/#sass-variables
-// 2. These variables are defined with default value (see https://robots.thoughtbot.com/sass-default)
-// 3. You can override them below!
+// Bootstrap overrides, aligned on the AIdonow design system
 
 // General style
 $font-family-sans-serif: $body-font;
 $headings-font-family:   $headers-font;
+$headings-font-weight:   800;
+$headings-color:         $ink;
 $body-bg:                $cream;
-$font-size-base:         1rem;
+$body-color:             $ink;
+$body-secondary-color:   $muted;
+$font-size-base:         0.9375rem; // 15px
+$border-color:           $line;
+$link-color:             $coral;
+$link-decoration:        none;
 
 // Colors
-$body-color: $gray;
-$primary:    $blue;
-$success:    $green;
-$info:       $yellow;
-$danger:     $red;
-$warning:    $orange;
+$primary:   $coral;
+$secondary: $ink;
+$success:   $green;
+$info:      $mint;
+$warning:   $sun;
+$danger:    $red;
+$dark:      $ink;
+$min-contrast-ratio: 2.5; // white text on coral
 
-// Buttons & inputs' radius
-$border-radius-sm:            .0625rem;
-$border-radius:               .125rem;
-$border-radius-lg:            .25rem;
-$border-radius-xl:            .5rem;
-$border-radius-xxl:           1rem;
+// Radius
+$border-radius-sm:  .5rem;
+$border-radius:     .875rem; // 14px
+$border-radius-lg:  1.25rem; // 20px
+$border-radius-xl:  1.25rem;
+$border-radius-xxl: 1.5rem;
 
-// Override other variables below!
+// Buttons & inputs
+$btn-font-weight:      700;
+$btn-padding-y:        .7rem;
+$btn-padding-x:        1.25rem;
+$input-bg:             $surface;
+$input-border-color:   $line;
+$input-padding-y:      .8rem;
+$input-padding-x:      1rem;
+$input-focus-border-color: $coral;
+$input-focus-box-shadow:   0 0 0 .2rem rgba($coral, .2);
+$form-label-font-weight:   700;

@@ -2,13 +2,15 @@ class EventsController < ApplicationController
   before_action :set_event, only: [:show, :destroy]
 
   def index
-    events = policy_scope(Event).order(time_from: :desc)
-    @events = events.where(user: current_user)
-    @invited_events = events.where.not(user: current_user)
+    events = policy_scope(Event).preload(:user, invitations: :user).order(:time_from)
+    @upcoming, @past = events.partition(&:upcoming?)
+    @past.reverse!
   end
 
   def show
     @organizer = policy(@event).destroy?
+    @invitations = @event.invitations.includes(:user).order(:created_at)
+    @my_invitation = @invitations.find { |i| i.user == current_user }
     @my_preference = @event.preferences.find_by(user: current_user)
   end
 

@@ -1,39 +1,25 @@
 .navbar-lewagon {
-  justify-content: space-between;
-  background: white;
-}
-
-.navbar-lewagon .navbar-collapse {
-  flex-grow: 0;
-}
-
-.navbar-lewagon .navbar-brand img {
-  width: 40px;
+  background: $cream;
+  border-bottom: 1px solid $line;
+  .navbar-collapse { flex-grow: 0; }
 }
 
 .brand-logo {
   font-family: $brand-font;
-  font-weight: 700;
-  font-size: 28px;
-  letter-spacing: -0.5px;
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.8px;
+  color: $ink;
   text-decoration: none;
-
-  .brand-ai { color: #FF6E5A; }
-  .brand-donow { color: #000; }
+  &:hover { color: $ink; }
+  .brand-ai { color: $coral; }
 }
 
-.avatar-initial {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #FF6E5A;
-  color: white;
+.navbar-lewagon .nav-link { font-size: 14px; color: $muted; }
+.navbar-lewagon .nav-link.active {
+  background: $ink;
+  color: $cream;
+  border-radius: 999px;
+  padding: .2rem .8rem;
   font-weight: 700;
-  font-size: 18px;
-  text-decoration: none;
-
-  &:hover { color: white; }
 }

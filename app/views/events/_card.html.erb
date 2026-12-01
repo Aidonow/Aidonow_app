@@ -1,0 +1,30 @@
+<%# locals: event, hero: false %>
+<% hero = local_assigns.fetch(:hero, false) %>
+<% my_invitation = event.invitations.find { |i| i.user == current_user } %>
+<%= link_to event_path(event), class: "#{hero ? 'card-hero' : 'card-ad'} mb-3 text-decoration-none" do %>
+  <div class="d-flex justify-content-between align-items-start">
+    <span class="caption">
+      <% if event.organizer?(current_user) %>
+        Organised by you
+      <% else %>
+        Invited by <%= display_name(event.user) %>
+      <% end %>
+    </span>
+    <% if my_invitation&.pending? %>
+      <span class="chip chip-coral">New invite</span>
+    <% end %>
+  </div>
+  <div class="<%= hero ? 'card-hero-title' : 'card-title-sm' %>"><%= event.title %></div>
+  <div class="text-secondary mb-2" style="font-size: 14px;">
+    <% if hero %>
+      <%= trip_dates(event) %>
+    <% else %>
+      <%= [pluralize(event.members.size, "person", plural: "people"), trip_duration(event)].compact.join(", ") %>
+    <% end %>
+  </div>
+  <div class="avatar-stack">
+    <% event.members.each do |member| %>
+      <%= avatar(member, size: :sm) %>
+    <% end %>
+  </div>
+<% end %>
