@@ -14,16 +14,17 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     @event = @org.events.create!(destination: "London", category: "trip",
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.invitations.create!(user: @guest)
-    @event.preferences.create!(user: @org, foods: "Lebanese, sushi", interests: "museums",
-                               budgets: "£", notes: "vegetarian")
+    @event.preferences.create!(user: @org, foods: { "lebanese" => "like", "japanese" => "avoid" },
+                               interests: %w[culture], constraints: %w[vegetarian],
+                               budgets: "£", notes: "no spicy food")
     @client = FakeOpenAIClient.new(suggestions: ANSWER)
   end
 
   test "prompt has the city and the preferences, anonymously" do
     prompt = SuggestionsGenerator.new(@event, client: @client).prompt
     assert_includes prompt, "Destination: London"
-    assert_includes prompt, "Foods: Lebanese, sushi"
-    assert_includes prompt, "Notes: vegetarian"
+    assert_includes prompt, "Likes: Lebanese | Avoids: Japanese | Interests: Culture | Constraints: Vegetarian"
+    assert_includes prompt, "Budget: £ | Notes: no spicy food"
     assert_includes prompt, "1 other person has not shared preferences yet"
     assert_no_match(/lea@test\.io|hugo/, prompt)
   end

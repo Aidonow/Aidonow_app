@@ -1,0 +1,32 @@
+<%# locals: event %>
+<%= simple_form_for event, html: { id: "trip-form" } do |f| %>
+  <%= f.input :destination, placeholder: "London", input_html: { autofocus: true } %>
+
+  <div class="row g-3">
+    <div class="col-6">
+      <%= f.input :time_from, as: :datetime, html5: true, label: "Departure",
+                  input_html: { data: { trip_duration_target: "from", action: "trip-duration#update" } } %>
+    </div>
+    <div class="col-6">
+      <%= f.input :time_to, as: :datetime, html5: true, label: "Return",
+                  input_html: { data: { trip_duration_target: "to", action: "trip-duration#update" } } %>
+    </div>
+  </div>
+
+  <div class="note-mint mb-4" data-trip-duration-target="summary" hidden></div>
+
+  <%= f.input :title, label: "Trip name", required: false, placeholder: "London weekend",
+              hint: "Optional, defaults to the destination." %>
+
+  <div class="mb-3">
+    <span class="form-label d-block mb-2">Type</span>
+    <div class="d-flex gap-2">
+      <% Event::CATEGORIES.each do |category| %>
+        <span class="chip-radio">
+          <%= f.radio_button :category, category, checked: (event.category || Event::CATEGORIES.first) == category %>
+          <%= f.label "category_#{category}", category.capitalize, class: "chip" %>
+        </span>
+      <% end %>
+    </div>
+  </div>
+<% end %>

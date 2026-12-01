@@ -19,7 +19,7 @@
     <% if hero %>
       <%= trip_dates(event) %>
     <% else %>
-      <%= [pluralize(event.members.size, "person", plural: "people"), trip_duration(event)].compact.join(", ") %>
+      <%= [trip_duration(event)].compact.join(", ") %>
     <% end %>
   </div>
   <div class="avatar-stack">

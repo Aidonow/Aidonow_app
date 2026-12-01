@@ -122,9 +122,7 @@ class SuggestionsGenerator
     return "Nobody has shared preferences yet." if prefs.empty?
 
     lines = prefs.each_with_index.map do |pref, i|
-      details = { "Foods" => pref.foods, "Interests" => pref.interests,
-                  "Budget" => pref.budgets, "Notes" => pref.notes }
-                .compact_blank.map { |label, value| "#{label}: #{value}" }
+      details = pref.prompt_details.map { |label, value| "#{label}: #{value}" }
       "<person id=\"#{i + 1}\">#{details.join(' | ').presence || 'No details'}</person>"
     end
     missing = members.size - prefs.size

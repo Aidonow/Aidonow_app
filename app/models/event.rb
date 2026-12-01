@@ -1,5 +1,5 @@
 class Event < ApplicationRecord
-  CATEGORIES = %w[trip outing].freeze
+  CATEGORIES = %w[trip hangout].freeze
 
   belongs_to :user
   has_many :invitations, dependent: :destroy
@@ -14,6 +14,12 @@ class Event < ApplicationRecord
   validates :title, :destination, :category, :time_from, presence: true
   validates :category, inclusion: { in: CATEGORIES }
   validate :time_to_after_time_from
+
+  # Token for the shareable /join link (older events may not have one yet)
+  def join_token
+    regenerate_invitation_link if invitation_link.blank?
+    invitation_link
+  end
 
   def organizer?(user)
     user_id == user&.id

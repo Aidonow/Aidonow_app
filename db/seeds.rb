@@ -1,43 +1,53 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# Demo data: friends to invite + a few trips.
+# Idempotent: run `bin/rails db:seed` as often as you like.
+# Every seeded account uses the password "password".
 
-# ---- Demo: a London trip with AI suggestions to vote on (prototypes 07 & 08) ----
-lea  = User.find_or_create_by!(email: "lea@aidonow.test")  { |u| u.password = "secret123" }
-hugo = User.find_or_create_by!(email: "hugo@aidonow.test") { |u| u.password = "secret123" }
-
-london = lea.events.find_or_create_by!(title: "London weekend") do |e|
-  e.destination = "London"
-  e.category = "trip"
-  e.time_from = 10.days.from_now.change(hour: 10)
-  e.time_to = 11.days.from_now.change(hour: 18)
-end
-london.invitations.find_or_create_by!(user: hugo)
-
-[
-  { kind: "eat", name: "Mezze Lane", emoji: "🧆", label: "Lebanese", price: "£", area: "Bankside",
-    content: "📍 200 m from Tate Modern\n🌱 Vegetarian options\n❤️ A favourite cuisine in the group" },
-  { kind: "eat", name: "Saigon Corner", emoji: "🍜", label: "Vietnamese", price: "£", area: "Borough",
-    content: "📍 150 m from Borough Market" },
-  { kind: "eat", name: "Thames Taqueria", emoji: "🌮", label: "Mexican", price: "£", area: "South Bank",
-    content: "🌱 Vegan tacos\n🚶 On the riverside walk" },
-  { kind: "visit", name: "Tate Modern", emoji: "🏛️", label: "Museum", price: "Free", area: "Bankside",
-    content: "🎨 Modern art, loved by 3 of you\n☔ Good plan if it rains" },
-  { kind: "visit", name: "Borough Market", emoji: "🧀", label: "Market", price: "Free", area: "Southwark",
-    content: "🍓 Street food to share" },
-  { kind: "visit", name: "Sky Garden", emoji: "🌳", label: "Viewpoint", price: "Free, book ahead", area: "City",
-    content: "🌇 Best view over London" }
-].each do |attrs|
-  london.suggestions.find_or_create_by!(name: attrs[:name]) { |s| s.assign_attributes(attrs) }
+if Rails.env.production?
+  puts "Skipping demo seeds in production."
+  return
 end
 
-mezze = london.suggestions.find_by(name: "Mezze Lane")
-mezze.votes.find_or_create_by!(user: hugo) { |v| v.rating = Vote::RATINGS["love"] }
+PASSWORD = "password"
+FRIENDS = %w[lea hugo mei tom awa karim ines].freeze
 
-puts "Seeded demo trip: log in as lea@aidonow.test / secret123"
+users = FRIENDS.index_with do |name|
+  User.find_or_create_by!(email: "#{name}@aidonow.test") do |u|
+    u.password = PASSWORD
+  end
+end
+puts "#{users.size} friends: #{users.values.map(&:email).join(', ')}"
+
+def seed_trip(organizer, destination:, from:, to:, guests:, title: nil)
+  event = organizer.events.find_or_create_by!(destination: destination) do |e|
+    e.title = title
+    e.category = "trip"
+    e.time_from = from
+    e.time_to = to
+  end
+  guests.each do |user, status|
+    event.invitations.find_or_create_by!(user: user) { |i| i.status = status }
+  end
+  event
+end
+
+lea, hugo, mei, tom, awa, karim, ines = users.values_at(*FRIENDS)
+
+seed_trip(lea, destination: "London", title: "London weekend",
+          from: 2.weeks.from_now.beginning_of_week(:saturday).change(hour: 10),
+          to: 2.weeks.from_now.beginning_of_week(:saturday).advance(days: 1).change(hour: 18),
+          guests: { hugo => "accepted", mei => "accepted", tom => "pending", awa => "pending" })
+
+seed_trip(lea, destination: "Lisbon",
+          from: 3.months.ago.change(hour: 9), to: (3.months.ago + 1.day).change(hour: 20),
+          guests: { hugo => "accepted", mei => "accepted", awa => "accepted" })
+
+seed_trip(hugo, destination: "Amsterdam",
+          from: 6.weeks.ago.change(hour: 8), to: (6.weeks.ago + 1.day).change(hour: 19),
+          guests: { lea => "accepted", tom => "accepted", ines => "accepted", karim => "declined" })
+
+seed_trip(karim, destination: "Marseille", title: "Calanques day",
+          from: 1.month.from_now.change(hour: 9), to: 1.month.from_now.change(hour: 21),
+          guests: { lea => "pending", ines => "accepted" })
+
+puts "#{Event.count} trips, #{Invitation.count} invitations."
+puts "Log in with any of them, e.g. lea@aidonow.test / #{PASSWORD}"
