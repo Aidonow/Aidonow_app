@@ -1,0 +1,101 @@
+// Vote screen — prototypes/assets/07-vote-eat.svg & 08-vote-visit.svg
+
+.vote-tabs {
+  display: flex;
+  gap: .25rem;
+  background: $surface-2;
+  border-radius: 22px;
+  padding: .3rem;
+}
+.vote-tab {
+  flex: 1;
+  text-align: center;
+  border-radius: 18px;
+  padding: .55rem .5rem;
+  color: $ink;
+  line-height: 1.3;
+  strong { display: block; font-size: 17px; }
+  span   { font-size: 13px; color: $muted; }
+  &:hover { color: $ink; }
+  &.active { background: $surface; box-shadow: 0 1px 2px rgba($ink, .06); }
+}
+
+.suggestion-card { padding: .9rem; }
+
+.suggestion-cover {
+  position: relative;
+  height: 150px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  &::before { // soft decorative circle, as on the prototype
+    content: "";
+    position: absolute;
+    width: 95px; height: 95px;
+    top: -10px; left: 30px;
+    border-radius: 50%;
+    background: rgba(#fff, .35);
+  }
+}
+.suggestion-cover-0 { background: linear-gradient(135deg, #F1CCA7, #BFE05C); }
+.suggestion-cover-1 { background: linear-gradient(135deg, #C9A7F1, #D85CC4); }
+.suggestion-cover-2 { background: linear-gradient(135deg, #A7DDF1, #5C9BE0); }
+.suggestion-cover-3 { background: linear-gradient(135deg, #F1B9A7, #FF6E5A); }
+
+.suggestion-emoji { font-size: 44px; position: relative; }
+.suggestion-area {
+  position: absolute;
+  left: 12px; bottom: 12px;
+  background: rgba($ink, .8);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  border-radius: 999px;
+  padding: .25rem .7rem;
+}
+
+.suggestion-reasons {
+  list-style: none;
+  padding: 0;
+  margin: .5rem 0 1rem;
+  font-size: 15px;
+  li { margin-bottom: .2rem; }
+}
+
+.vote-buttons {
+  display: flex;
+  gap: .5rem;
+  form { margin: 0; }
+}
+.vote-btn {
+  width: 100%;
+  background: $cream;
+  border: 1.5px solid $line;
+  border-radius: 12px;
+  color: $ink;
+  font-weight: 700;
+  font-size: 14px;
+  padding: .6rem .25rem;
+  white-space: nowrap;
+  &:hover { border-color: $ink; color: $ink; }
+  &.selected { color: #fff; border-color: transparent; }
+  &.vote-love.selected { background: $coral; }
+  &.vote-fine.selected { background: $green; }
+  &.vote-no.selected   { background: $red; }
+}
+
+// AI generation status
+.ai-panel { display: block; }
+.ai-spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  margin-right: .4rem;
+  vertical-align: -2px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ai-spin .8s linear infinite;
+}
+@keyframes ai-spin { to { transform: rotate(360deg); } }

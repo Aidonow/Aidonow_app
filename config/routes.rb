@@ -7,7 +7,7 @@ Rails.application.routes.draw do
   resources :events, only: [:index, :show, :new, :create, :destroy] do
     resources :invitations, only: [:create]
     resource  :preference,  only: [:edit, :update]
-    resources :suggestions, only: [:index]
+    resources :suggestions, only: [:index, :create]
     resource  :result,      only: [:show]
   end
 
