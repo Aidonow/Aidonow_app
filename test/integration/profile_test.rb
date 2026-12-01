@@ -26,7 +26,7 @@ class ProfileTest < ActionDispatch::IntegrationTest
       constraints: ["", "kids"], budgets: "€€", interests: ["", "nature"],
       foods: { "japanese" => "like", "korean" => "avoid" }
     } }
-    assert_redirected_to profile_path
+    assert_redirected_to root_path
 
     profile = @lea.reload.profile
     assert profile.profile?

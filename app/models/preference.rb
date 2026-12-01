@@ -31,7 +31,7 @@ class Preference < ApplicationRecord
     label = ->(options, keys) { keys.map { |k| Preference.name_for(options, k) }.join(", ") }
     { "Likes" => label.(FOODS, liked_foods), "Avoids" => label.(FOODS, avoided_foods),
       "Interests" => label.(INTERESTS, interests), "Constraints" => label.(CONSTRAINTS, constraints),
-      "Budget" => budgets, "Notes" => notes }.compact_blank
+      "Budget" => budgets, "Personal note" => notes }.compact_blank
   end
 
   CUSTOM_MAX = 5     # "+" button: extra values per section

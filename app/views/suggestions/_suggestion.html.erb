@@ -1,5 +1,5 @@
 <% my_vote = suggestion.vote_by(current_user) %>
-<% counts = suggestion.vote_counts %>
+<% average = suggestion.average_rating %>
 <article id="<%= dom_id(suggestion) %>" class="card-ad suggestion-card mb-3">
   <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %>">
     <span class="suggestion-emoji"><%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %></span>
@@ -23,16 +23,23 @@
     </ul>
   <% end %>
 
-  <div class="vote-buttons">
-    <% { "love" => "👍 Love it", "fine" => "👌 Fine by me", "no" => "❌ No" }.each do |choice, label| %>
-      <%= button_to label, suggestion_votes_path(suggestion), params: { rating: choice },
-                    class: "btn vote-btn vote-#{choice} #{'selected' if my_vote&.choice == choice}",
-                    form_class: "flex-fill", aria: { pressed: my_vote&.choice == choice } %>
+  <%# Stars are rendered 5 → 1 and reversed by CSS, so hovering a star lights it and the ones before it %>
+  <div class="star-rating" role="group" aria-label="Your rating">
+    <% Vote::STARS.reverse_each do |stars| %>
+      <%= button_to "★", suggestion_votes_path(suggestion), params: { rating: stars },
+                    class: "star-btn #{'filled' if my_vote && my_vote.rating >= stars}",
+                    title: pluralize(stars, "star"), aria: { label: pluralize(stars, "star"), pressed: my_vote&.rating == stars } %>
     <% end %>
   </div>
 
   <div class="d-flex justify-content-between align-items-center mt-3">
     <%= link_to "📍 View on Google Maps", suggestion.maps_url, target: "_blank", rel: "noopener", class: "btn btn-ghost btn-sm" %>
-    <span class="caption vote-totals">👍 <%= counts["love"] %> 👌 <%= counts["fine"] %> ❌ <%= counts["no"] %></span>
+    <span class="caption rating-summary">
+      <% if average %>
+        ★ <strong><%= average %></strong>/5 · <%= pluralize(suggestion.votes.size, "rating") %>
+      <% else %>
+        No ratings yet
+      <% end %>
+    </span>
   </div>
 </article>

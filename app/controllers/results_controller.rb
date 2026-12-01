@@ -3,14 +3,7 @@ class ResultsController < ApplicationController
 
   def show
     @event = Event.find(params[:event_id])
-    unless @event.user_id == current_user.id ||
-           Invitation.exists?(
-             event_id: @event.id,
-             user_id: current_user.id
-           )
-        head :forbidden
-      return
-    end
+    authorize @event, :show? # only participants see the result
     @result = @event.result
   end
 end

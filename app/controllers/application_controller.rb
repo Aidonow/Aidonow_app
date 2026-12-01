@@ -11,6 +11,13 @@ class ApplicationController < ActionController::Base
 
   private
 
+  # After login, land on home — except for invite links (/join/:token),
+  # which must resume so the guest joins the trip.
+  def after_sign_in_path_for(resource)
+    stored = stored_location_for(resource)
+    stored&.start_with?("/join/") ? stored : root_path
+  end
+
   def user_not_authorized
     flash[:alert] = "You are not authorized to perform this action."
     redirect_back_or_to(root_path, status: :see_other)
