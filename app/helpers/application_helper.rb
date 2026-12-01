@@ -24,7 +24,7 @@ module ApplicationHelper
 
   # "2 days, 1 night"
   def trip_duration(event)
-    return unless event.time_to
+    return unless event.time_from && event.time_to
 
     days = (event.time_to.to_date - event.time_from.to_date).to_i + 1
     [pluralize(days, "day"), (pluralize(days - 1, "night") if days > 1)].compact.join(", ")

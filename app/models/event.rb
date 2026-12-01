@@ -48,8 +48,10 @@ class Event < ApplicationRecord
     suggestions_status == "generating"
   end
 
+  # An event with no date yet counts as upcoming (still being planned)
   def upcoming?
-    (time_to || time_from) >= Time.current
+    date = time_to || time_from
+    date.nil? || date >= Time.current
   end
 
   # Events the user organizes or is invited to
