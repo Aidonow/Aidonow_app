@@ -1,0 +1,7 @@
+<%# One food chip: none → like → avoid. locals: key, emoji, name, value %>
+<span data-controller="tri-chip">
+  <%= hidden_field_tag "preference[foods][#{key}]", value, id: nil, data: { tri_chip_target: "input" } %>
+  <button type="button" class="chip chip-option" data-tri-chip-target="chip" data-action="tri-chip#cycle">
+    <span class="emoji"><%= emoji %></span> <%= name %>
+  </button>
+</span>

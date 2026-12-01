@@ -164,3 +164,27 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
   font-size: 15px;
   &:hover { border-color: $coral; color: $coral; }
 }
+
+
+// "+" chip to add a custom value
+.chip-add {
+  @extend .chip;
+  background: transparent;
+  border: 1.5px dashed $line;
+  font-weight: 800;
+  font-size: 15px;
+  padding: .2rem .8rem;
+  color: $muted;
+  cursor: pointer;
+  &:hover { border-color: $coral; color: $coral; }
+}
+.chip-add-form { display: inline-flex; gap: .35rem; align-items: center; }
+.chip-add-form[hidden] { display: none; }
+.chip-add-input {
+  border: 1.5px solid $coral;
+  border-radius: 999px;
+  padding: .3rem .8rem;
+  font-size: 13.5px;
+  width: 9rem;
+  &:focus { outline: none; box-shadow: 0 0 0 .2rem rgba($coral, .2); }
+}

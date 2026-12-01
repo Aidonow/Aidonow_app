@@ -1,0 +1,10 @@
+<%# "+" chip that adds a typed value. The block is the chip template, with __VALUE__ and __ID__ placeholders. %>
+<button type="button" class="chip chip-add" data-chip-adder-target="button" data-action="chip-adder#open"
+        aria-label="Add another" title="Add another">+</button>
+<span class="chip-add-form" hidden data-chip-adder-target="form">
+  <input type="text" maxlength="<%= Preference::CUSTOM_LENGTH %>" class="chip-add-input" placeholder="Other…"
+         aria-label="Add another" data-chip-adder-target="input"
+         data-action="keydown->chip-adder#key blur->chip-adder#close">
+  <button type="button" class="chip chip-ink" data-action="mousedown->chip-adder#add">Add</button>
+</span>
+<template data-chip-adder-target="template"><%= yield %></template>

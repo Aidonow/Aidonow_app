@@ -8,6 +8,7 @@ class User < ApplicationRecord
   has_many :invitations, dependent: :destroy
   has_many :invited_events, through: :invitations, source: :event
   has_many :preferences, dependent: :destroy
+  has_one :profile, -> { where(event_id: nil) }, class_name: "Preference"
   has_many :votes, dependent: :destroy
 
   # No name column yet: a user's name is the part of their email before the @

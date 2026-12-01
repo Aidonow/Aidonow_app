@@ -22,7 +22,7 @@ Rails.application.routes.draw do
   resources :suggestions, only:[] do
     resources :votes, only: [:create]
     end
-  resources :profiles, only: [:update]
+  resource :profile, only: [:show, :update] # /profile, the current user's own
 end
 
 # POST	users	create

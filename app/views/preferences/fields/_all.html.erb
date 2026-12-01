@@ -1,0 +1,19 @@
+<%# Shared by the trip preference form and the profile page, so both stay identical.
+    locals: f, preference, constraints_title %>
+<h2 class="field-title">Food</h2>
+<p class="caption mb-2">Tap once for “I like”, twice for “I avoid”.</p>
+<div class="mb-4"><%= render "preferences/fields/foods", preference: preference %></div>
+
+<h2 class="field-title">Interests</h2>
+<div class="mb-4"><%= render "preferences/fields/interests", preference: preference %></div>
+
+<h2 class="field-title">Budget</h2>
+<p class="caption mb-2">Maximum budget per meal or visit.</p>
+<div class="mb-4">
+  <%= render "preferences/fields/budget", f: f %>
+  <%= f.full_error :budgets, class: "text-danger caption d-block mt-2" %>
+</div>
+
+<h2 class="field-title"><%= constraints_title %></h2>
+<p class="caption mb-2">The AI will never suggest a place that doesn't respect them.</p>
+<div class="mb-4"><%= render "preferences/fields/constraints", preference: preference %></div>

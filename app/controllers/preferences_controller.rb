@@ -19,6 +19,10 @@ class PreferencesController < ApplicationController
   def set_preference
     @event = Event.find(params[:event_id])
     @preference = @event.preferences.find_or_initialize_by(user: current_user)
+    if @preference.new_record? && current_user.profile
+      @preference.copy_profile(current_user.profile)
+      @from_profile = true
+    end
     @invitation = @event.invitations.find_by(user: current_user)
     authorize @preference
   end

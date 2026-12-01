@@ -1,0 +1,9 @@
+<%# locals: f %>
+<div class="chip-group">
+  <% Preference::BUDGETS.each_with_index do |budget, i| %>
+    <span class="chip-radio">
+      <%= f.radio_button :budgets, budget, id: "budget_#{i}" %>
+      <label for="budget_<%= i %>" class="chip chip-option px-3"><%= budget %></label>
+    </span>
+  <% end %>
+</div>

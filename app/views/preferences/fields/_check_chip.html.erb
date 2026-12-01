@@ -1,0 +1,5 @@
+<%# One selectable chip. locals: field (:interests/:constraints), key, label, checked, id, mint: false %>
+<span class="chip-check <%= 'chip-check-mint' if local_assigns[:mint] %>">
+  <%= check_box_tag "preference[#{field}][]", key, checked, id: id %>
+  <label for="<%= id %>" class="chip chip-option"><%= label %></label>
+</span>
