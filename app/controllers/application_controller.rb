@@ -4,7 +4,7 @@ class ApplicationController < ActionController::Base
   before_action :authenticate_user!
 
   # Pundit: allow-list approach
-  after_action :verify_authorized, unless: :skip_pundit?
+  after_action :verify_authorized, if: -> { action_name != "index" && !skip_pundit? }
   after_action :verify_policy_scoped, if: -> { action_name == "index" && !skip_pundit? }
 
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized

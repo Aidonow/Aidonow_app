@@ -1,0 +1,119 @@
+// ---- Typography (design system: 32/800, 19/700, 15, 12.5) ----
+.page-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: .35rem;
+}
+.page-subtitle { color: $muted; font-size: 15px; margin-bottom: 1.5rem; }
+.section-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.2px;
+  margin: 1.75rem 0 .75rem;
+}
+.caption { font-size: 12.5px; color: $muted; }
+
+.page { max-width: 720px; padding-top: 2rem; padding-bottom: 7rem; }
+
+// ---- Buttons ----
+.btn-primary { --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff;
+               --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #{rgba($coral, .5)};
+               --bs-btn-disabled-border-color: transparent; }
+.btn-ghost {
+  background: transparent;
+  border: 1.5px solid $line;
+  color: $ink;
+  font-weight: 700;
+  &:hover { background: $surface; color: $ink; }
+}
+.btn-link-danger { color: $red; font-weight: 700; background: none; border: 0; padding: 0; }
+.btn-link-ink    { color: $ink; font-weight: 700; background: none; border: 0; padding: 0; }
+
+// ---- Cards ----
+.card-ad {
+  background: $surface;
+  border: 1.5px solid $line;
+  border-radius: 20px;
+  padding: 1rem 1.1rem;
+  display: block;
+  color: $ink;
+}
+a.card-ad:hover { border-color: $coral; color: $ink; }
+
+// Highlighted card with offset ink shadow (current trip)
+.card-hero {
+  @extend .card-ad;
+  border: 3px solid $ink;
+  box-shadow: 4px 4px 0 $ink;
+  &:hover { border-color: $ink !important; transform: translate(-1px, -1px); box-shadow: 5px 5px 0 $ink; }
+}
+.card-hero-title { font-size: 26px; font-weight: 800; letter-spacing: -.6px; margin: .25rem 0; }
+.card-title-sm   { font-size: 22px; font-weight: 800; letter-spacing: -.4px; margin-bottom: .15rem; }
+
+.add-tile {
+  display: block;
+  text-align: center;
+  border: 1.5px dashed $line;
+  border-radius: 18px;
+  padding: .85rem;
+  font-weight: 700;
+  color: $ink;
+  &:hover { border-color: $coral; color: $coral; }
+}
+
+// ---- Notes ----
+.note      { background: $surface-2; border-radius: 14px; padding: .75rem 1rem; font-size: 14px; }
+.note-mint { background: $mint; color: #0E5E47; border-radius: 14px; padding: .9rem 1rem; font-weight: 700; }
+
+// ---- Chips ----
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  border-radius: 999px;
+  padding: .3rem .8rem;
+  font-size: 13px;
+  background: $surface-2;
+  color: $ink;
+  border: 0;
+}
+.chip-ink   { background: $ink; color: $cream; font-weight: 700; }
+.chip-sun   { background: $sun; }
+.chip-mint  { background: $mint; color: #0E5E47; }
+.chip-coral { background: $coral; color: #fff; font-weight: 800; }
+
+// Radio buttons rendered as chips
+.chip-radio {
+  input { position: absolute; opacity: 0; pointer-events: none; }
+  label { cursor: pointer; }
+  input:checked + label { background: $ink; color: $cream; font-weight: 700; }
+  input:focus-visible + label { outline: 2px solid $coral; }
+}
+
+// ---- List rows (people) ----
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  background: $surface;
+  border: 1.5px solid $line;
+  border-radius: 16px;
+  padding: .65rem .9rem;
+  margin-bottom: .5rem;
+}
+.person-name   { font-weight: 800; font-size: 15.5px; line-height: 1.2; }
+.person-status { font-size: 13px; color: $muted; }
+.status-ok      { color: $green; font-weight: 700; }
+.status-no      { color: $red; }
+
+// ---- Sticky bottom action bar ----
+.action-bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background: $cream;
+  border-top: 1px solid $line;
+  padding: .75rem 0 1rem;
+  z-index: 10;
+  .container { max-width: 720px; }
+}

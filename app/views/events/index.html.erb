@@ -1,12 +1,18 @@
-<div class="container my-5" style="max-width: 800px;">
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>My events</h1>
-    <%= link_to "New event", new_event_path, class: "btn btn-primary" %>
-  </div>
+<div class="container page">
+  <h1 class="page-title">My trips</h1>
+  <p class="page-subtitle">Create a trip, invite your group. The AI suggests, you all vote.</p>
 
-  <h2 class="h5">Organized by me</h2>
-  <%= render "list", events: @events, empty: "You haven't created any event yet." %>
+  <% @upcoming.each_with_index do |event, i| %>
+    <%= render "card", event: event, hero: i.zero? %>
+  <% end %>
 
-  <h2 class="h5 mt-4">Invited to</h2>
-  <%= render "list", events: @invited_events, empty: "No invitations yet." %>
+  <%= link_to "+ New trip", new_event_path, class: "add-tile mb-4" %>
+
+  <% if @past.any? %>
+    <h2 class="section-title">Past trips</h2>
+    <% @past.each do |event| %>
+      <%= render "card", event: event %>
+    <% end %>
+    <p class="caption mt-3">The AI uses your past trips to avoid suggesting places you've already been.</p>
+  <% end %>
 </div>

@@ -1,11 +1,16 @@
-// Define variables for your color scheme
+// AIdonow design system — see prototypes/assets/00-design-system.svg
+$cream:     #FFF8F2; // background
+$surface:   #FFFFFF;
+$surface-2: #FCEDE1;
+$ink:       #14283C; // text, dark UI
+$muted:     #5A6878; // secondary text
+$line:      #EADCCF; // borders
 
-// For example:
-$red: #FD1015;
-$blue: #0D6EFD;
-$yellow: #FFC65A;
-$orange: #E67E22;
-$green: #1EDD88;
-$gray: #0E0000;
-$light-gray: #F4F4F4;
-$cream: #FFF8F2;
+$coral:  #FF6E5A; // action
+$mint:   #DDF5EE; // constraint / info
+$sun:    #FFD84D; // preference, "plan decided"
+$green:  #14936D; // fine by me / ok
+$red:    #D23F3F; // no / danger
+
+// Avatar palette (one colour per user)
+$avatar-colors: #E5533F, #2F6FB5, #13866A, #B7791F, #7C4DDB, #C2185B, #0F766E;
