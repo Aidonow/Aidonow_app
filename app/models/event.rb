@@ -5,6 +5,7 @@ class Event < ApplicationRecord
   has_many :invitations, dependent: :destroy
   has_many :preferences, dependent: :destroy
   has_many :suggestions, dependent: :destroy
+  has_many :votes, through: :suggestions
   has_one :result, dependent: :destroy
   has_secure_token :invitation_link
 
@@ -31,6 +32,20 @@ class Event < ApplicationRecord
   # Organizer first, then everyone invited who hasn't declined
   def members
     [user] + invitations.reject(&:declined?).map(&:user)
+  end
+
+  # { "eat" => 5, "visit" => 3 } — how many suggestions of each kind
+  def suggestion_counts
+    suggestions.group(:kind).count
+  end
+
+  # { "eat" => 1, "visit" => 0 } — how many suggestions this user has voted on
+  def vote_counts_for(user)
+    votes.where(user: user).group("suggestions.kind").count
+  end
+
+  def generating_suggestions?
+    suggestions_status == "generating"
   end
 
   def upcoming?

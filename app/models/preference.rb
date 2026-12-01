@@ -22,6 +22,14 @@ class Preference < ApplicationRecord
   validates :user_id, uniqueness: { scope: :event_id }
   validates :budgets, inclusion: { in: BUDGETS }, allow_blank: true
 
+  # Readable details for the AI prompt (labels without emoji)
+  def prompt_details
+    label = ->(options, keys) { keys.map { |k| options[k].to_s.split(" ", 2).last }.join(", ") }
+    { "Likes" => label.(FOODS, liked_foods), "Avoids" => label.(FOODS, avoided_foods),
+      "Interests" => label.(INTERESTS, interests), "Constraints" => label.(CONSTRAINTS, constraints),
+      "Budget" => budgets, "Notes" => notes }.compact_blank
+  end
+
   def liked_foods   = foods.select { |_, v| v == "like" }.keys
   def avoided_foods = foods.select { |_, v| v == "avoid" }.keys
 

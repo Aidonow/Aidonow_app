@@ -1,0 +1,40 @@
+<%# Refreshes this page when the AI has finished (GenerateSuggestionsJob) %>
+<%= turbo_stream_from @event, :suggestions %>
+
+<div class="container page">
+  <%= link_to "← #{@event.title}", event_path(@event), class: "caption d-inline-block mb-2" %>
+  <h1 class="page-title">The AI’s suggestions</h1>
+  <% counts = @event.suggestion_counts %>
+  <p class="page-subtitle">
+    <% if counts.any? %>
+      <%= pluralize(counts.fetch("eat", 0), "restaurant") %> and <%= pluralize(counts.fetch("visit", 0), "place") %>
+      meet everyone’s constraints.
+    <% else %>
+      The AI suggests places in <%= @event.destination %> that fit everyone’s preferences.
+    <% end %>
+  </p>
+
+  <%= render "suggestions/ai_panel", event: @event, kind: @kind, can_generate: @can_generate %>
+
+  <% if counts.any? %>
+    <%= render "suggestions/tabs", event: @event, kind: @kind %>
+
+    <h2 class="section-title"><%= @kind == "eat" ? "Restaurants" : "Places to visit" %></h2>
+    <% @suggestions.each do |suggestion| %>
+      <%= render "suggestions/suggestion", suggestion: suggestion %>
+    <% end %>
+  <% end %>
+</div>
+
+<% if counts.any? %>
+  <div class="action-bar">
+    <div class="container text-center">
+      <p class="caption mb-2">Votes are anonymous. Each tap is saved.</p>
+      <% if @kind == "eat" %>
+        <%= link_to "Go to visits", event_suggestions_path(@event, kind: "visit"), class: "btn btn-primary w-100 py-2" %>
+      <% else %>
+        <%= link_to "Back to the trip", event_path(@event), class: "btn btn-primary w-100 py-2" %>
+      <% end %>
+    </div>
+  </div>
+<% end %>
