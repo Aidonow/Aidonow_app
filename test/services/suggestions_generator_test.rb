@@ -27,30 +27,36 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.invitations.create!(user: @guest)
     @event.preferences.create!(user: @org, foods: { "lebanese" => "like", "japanese" => "avoid" },
-                               interests: %w[culture], constraints: %w[vegetarian],
-                               budgets: "£", notes: "no spicy food")
+                               interests: %w[culture], constraints: %w[kids],
+                               budgets: "€", notes: "no spicy food")
     @client = FakeOpenAIClient.new(suggestions: ANSWER)
   end
 
   test "prompt has the city and the preferences, anonymously" do
     prompt = SuggestionsGenerator.new(@event, client: @client).prompt
     assert_includes prompt, "Destination: London"
-    assert_includes prompt, "Likes: Lebanese | Avoids: Japanese | Interests: Culture | Constraints: Vegetarian"
-    assert_includes prompt, "Budget: £ | Personal note: no spicy food"
+    assert_includes prompt, "Likes: Lebanese | Avoids: Japanese | Interests: Culture | Constraints: With children"
+    assert_includes prompt, "Budget: € | Personal note: no spicy food"
     assert_includes prompt, "1 other person has not shared preferences yet"
     assert_no_match(/lea@test\.io|hugo/, prompt)
   end
 
   test "prompt summarises interests, the lowest budget and the notes for the group" do
-    @event.preferences.create!(user: @guest, interests: %w[culture nature], budgets: "£££", notes: "long walks")
+    @event.preferences.create!(user: @guest, interests: %w[culture nature], budgets: "€€€", notes: "long walks")
     prompt = SuggestionsGenerator.new(@event, client: @client).prompt
     assert_includes prompt, "Culture (2) → museums"
     assert_includes prompt, "Nature (1) → parks"
-    assert_includes prompt, "Group budget per meal or visit: £ (cheap"
-    assert_includes prompt, "Hard constraints for every place: Vegetarian"
-    assert_includes prompt, "Cuisines to avoid: Japanese"
+    assert_includes prompt, "Group budget per meal or visit: € (cheap"
+    assert_includes prompt, "Hard constraints for every place: With children"
+    assert_includes prompt, "Foods to avoid: Japanese"
     assert_includes prompt, "2 people wrote a personal note"
     assert_includes prompt, "Personal note: long walks"
+  end
+
+  test "custom interests typed with the + button reach the AI" do
+    @event.preferences.create!(user: @guest, interests: %w[culture Street\ art])
+    prompt = SuggestionsGenerator.new(@event, client: @client).prompt
+    assert_includes prompt, "Street art (1) → places that fit \"Street art\""
   end
 
   test "system prompt tells the AI to follow notes, interests and budget" do

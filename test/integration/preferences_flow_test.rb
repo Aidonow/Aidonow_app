@@ -16,21 +16,21 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
     get edit_event_preference_path(@event)
     assert_response :success
     assert_select ".invite-banner h1", /Lea invited you to London/
-    assert_select "[data-controller=tri-chip]", Preference::FOODS.size
+    assert_select "[data-controller=tri-chip]", Preference::FOODS.size + 1 # + the "+" template
 
     patch event_preference_path(@event), params: { preference: {
       interests: ["", "nature", "terrace", "hacking"],
       constraints: ["", "dog"],
       foods: { "japanese" => "avoid", "italian" => "like", "british" => "", "pizza" => "like" },
-      budgets: "££", notes: "Long walks please", message: "Arriving Saturday 10:30"
+      budgets: "€€", notes: "Long walks please", message: "Arriving Saturday 10:30"
     } }
     assert_redirected_to event_path(@event)
 
     pref = @event.preferences.find_by(user: @guest)
-    assert_equal %w[nature terrace], pref.interests
+    assert_equal %w[nature terrace hacking], pref.interests # "hacking" = typed with the + button
     assert_equal %w[dog], pref.constraints
-    assert_equal({ "japanese" => "avoid", "italian" => "like" }, pref.foods)
-    assert_equal %w[italian], pref.liked_foods
+    assert_equal({ "japanese" => "avoid", "italian" => "like", "pizza" => "like" }, pref.foods)
+    assert_equal %w[italian pizza], pref.liked_foods
     assert_equal "accepted", @invitation.reload.status
 
     follow_redirect!

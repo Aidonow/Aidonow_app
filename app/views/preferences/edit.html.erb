@@ -14,51 +14,10 @@
   <%= simple_form_for @preference, url: event_preference_path(@event), method: :patch, html: { id: "preference-form" } do |f| %>
     <%= f.error_notification %>
 
-    <h2 class="field-title">Your profile</h2>
-    <p class="caption mb-2">Interests</p>
-    <div class="chip-group mb-3">
-      <% Preference::INTERESTS.each do |key, label| %>
-        <span class="chip-check">
-          <%= check_box_tag "preference[interests][]", key, @preference.interests.include?(key), id: "interest_#{key}" %>
-          <label for="interest_<%= key %>" class="chip chip-option"><%= label %></label>
-        </span>
-      <% end %>
-      <%= hidden_field_tag "preference[interests][]", "" %>
-    </div>
-
-    <p class="caption mb-2">Food · tap once for “I like”, twice for “I avoid”</p>
-    <div class="chip-group mb-3">
-      <% Preference::FOODS.each do |key, label| %>
-        <% emoji, name = label.split(" ", 2) %>
-        <span data-controller="tri-chip">
-          <%= hidden_field_tag "preference[foods][#{key}]", @preference.foods[key], data: { tri_chip_target: "input" } %>
-          <button type="button" class="chip chip-option" data-tri-chip-target="chip" data-action="tri-chip#cycle">
-            <span class="emoji"><%= emoji %></span> <%= name %>
-          </button>
-        </span>
-      <% end %>
-    </div>
-
-    <p class="caption mb-2">Budget per meal or visit</p>
-    <div class="chip-group mb-4">
-      <% Preference::BUDGETS.each_with_index do |budget, i| %>
-        <span class="chip-radio">
-          <%= f.radio_button :budgets, budget, id: "budget_#{i}" %>
-          <label for="budget_<%= i %>" class="chip chip-option px-3"><%= budget %></label>
-        </span>
-      <% end %>
-    </div>
-
-    <h2 class="field-title">Extra details for this trip</h2>
-    <div class="chip-group mb-4">
-      <% Preference::CONSTRAINTS.each do |key, label| %>
-        <span class="chip-check chip-check-mint">
-          <%= check_box_tag "preference[constraints][]", key, @preference.constraints.include?(key), id: "constraint_#{key}" %>
-          <label for="constraint_<%= key %>" class="chip chip-option"><%= label %></label>
-        </span>
-      <% end %>
-      <%= hidden_field_tag "preference[constraints][]", "" %>
-    </div>
+    <% if @from_profile %>
+      <p class="caption mb-3">Pre-filled from <%= link_to "your profile", profile_path %>. Changes here only apply to this trip.</p>
+    <% end %>
+    <%= render "preferences/fields/all", f: f, preference: @preference, constraints_title: "Extra details for this trip" %>
 
     <h2 class="field-title">Note for the AI <span class="caption fw-normal">(private)</span></h2>
     <%= f.input :notes, as: :text, label: false,

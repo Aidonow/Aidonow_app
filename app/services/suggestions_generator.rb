@@ -43,25 +43,26 @@ class SuggestionsGenerator
     "shopping"  => "markets, shopping streets, independent shops"
   }.freeze
 
-  # Budget chips are relative price levels, whatever the local currency
-  BUDGET_HINTS = {
-    "£"   => "cheap — street food, cafés, casual places; free or low-cost visits",
-    "££"  => "mid-range — no fine dining",
-    "£££" => "upscale places are welcome"
-  }.freeze
+  # Budget chips (€, €€, €€€) are relative price levels, whatever the local currency
+  BUDGET_HINTS = [
+    "cheap — street food, cafés, casual places; free or low-cost visits",
+    "mid-range — no fine dining",
+    "upscale places are welcome"
+  ].freeze
 
   SYSTEM_PROMPT = <<~PROMPT.freeze
     You are the trip planner of AIdonow, an app where a group of friends decides together where to eat and what to visit.
     Suggest real, existing places in the destination city that fit the whole group.
 
     How to use the group's preferences (in this order of importance):
-    1. Constraints (vegetarian, dog, wheelchair) and avoided cuisines are hard rules: never suggest a place that breaks one.
+    1. Constraints (dog, wheelchair, children...) and avoided foods are hard rules: never suggest a place that breaks one.
     2. Budget: stay within the group budget given in the summary (the lowest budget in the group).
     3. Personal notes are wishes from the members about this trip ("I love long walks", "no seafood", "a rooftop please").
        Honour them: they should visibly shape your choices. If a note conflicts with a hard rule, the hard rule wins.
     4. Interests decide what kind of places to visit: cover every interest shared in the group,
        giving more places to the interests shared by more people. Foodie and Terrace also apply to restaurants.
-    5. Liked cuisines: prefer the cuisines liked by several people, and vary the cuisines.
+    5. Liked foods: prefer the cuisines and types of food liked by several people, and vary them.
+       If someone likes Vegetarian, every restaurant must have good vegetarian dishes.
     - Keep places close to each other when you can, so the plan is walkable.
     - If nobody shared preferences, suggest well-loved, varied places for the city.
 
@@ -168,27 +169,28 @@ class SuggestionsGenerator
     if interest_counts.any?
       lines << "- Interests (people who chose it → what to look for):"
       interest_counts.each do |key, n|
-        name = Preference::INTERESTS[key].split(" ", 2).last
-        lines << "  - #{name} (#{n}) → #{INTEREST_HINTS[key]}"
+        name = Preference.name_for(Preference::INTERESTS, key) # custom interests are plain text
+        lines << "  - #{name} (#{n}) → #{INTEREST_HINTS.fetch(key, "places that fit \"#{name}\"")}"
       end
     end
 
     budgets = preferences.map(&:budgets).compact_blank
     if budgets.any?
-      lowest = budgets.min_by { |b| Preference::BUDGETS.index(b) }
-      lines << "- Group budget per meal or visit: #{lowest} (#{BUDGET_HINTS[lowest]})"
+      lowest = budgets.min_by { |b| Preference::BUDGETS.index(b) || Preference::BUDGETS.size }
+      hint = BUDGET_HINTS[Preference::BUDGETS.index(lowest).to_i]
+      lines << "- Group budget per meal or visit: #{lowest} (#{hint})"
     end
 
     constraints = preferences.flat_map(&:constraints).uniq
     if constraints.any?
-      names = constraints.map { |k| Preference::CONSTRAINTS[k].split(" ", 2).last }
+      names = constraints.map { |k| Preference.name_for(Preference::CONSTRAINTS, k) }
       lines << "- Hard constraints for every place: #{names.join(', ')}"
     end
 
     avoided = preferences.flat_map(&:avoided_foods).uniq
     if avoided.any?
-      names = avoided.map { |k| Preference::FOODS[k].split(" ", 2).last }
-      lines << "- Cuisines to avoid: #{names.join(', ')}"
+      names = avoided.map { |k| Preference.name_for(Preference::FOODS, k) }
+      lines << "- Foods to avoid: #{names.join(', ')}"
     end
 
     notes = preferences.count { |p| p.notes.present? }
