@@ -1,11 +1,11 @@
 class VotesController < ApplicationController
-  # POST /suggestions/:suggestion_id/votes  params: { rating: "love" | "fine" | "no" }
-  # Voting again on the same suggestion changes your vote.
+  # POST /suggestions/:suggestion_id/votes  params: { rating: 1..5 } (stars)
+  # Rating the same suggestion again changes your rating.
   def create
     @suggestion = Suggestion.find(params[:suggestion_id])
     @event = @suggestion.event
     @vote = @suggestion.votes.find_or_initialize_by(user: current_user)
-    @vote.rating = Vote::RATINGS[params[:rating]]
+    @vote.rating = params[:rating].to_i
     authorize @vote
 
     if @vote.save

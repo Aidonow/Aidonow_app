@@ -15,10 +15,12 @@ class Suggestion < ApplicationRecord
     content.to_s.lines.map(&:strip).reject(&:blank?)
   end
 
-  # { "love" => 2, "fine" => 1, "no" => 0 } — anonymous totals
+  # Group average, e.g. 4.3 — nil until someone has rated.
   # Works in memory so `includes(:votes)` avoids one query per card.
-  def vote_counts
-    Vote::RATINGS.to_h { |key, value| [key, votes.count { |v| v.rating == value }] }
+  def average_rating
+    return if votes.empty?
+
+    (votes.sum(&:rating).to_f / votes.size).round(1)
   end
 
   def vote_by(user)
