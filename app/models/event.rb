@@ -1,10 +1,11 @@
 class Event < ApplicationRecord
-  CATEGORIES = %w[trip outing].freeze
+  CATEGORIES = %w[trip hangout].freeze
 
   belongs_to :user
   has_many :invitations, dependent: :destroy
   has_many :preferences, dependent: :destroy
   has_many :suggestions, dependent: :destroy
+  has_many :votes, through: :suggestions
   has_one :result, dependent: :destroy
   has_secure_token :invitation_link
 
@@ -13,6 +14,12 @@ class Event < ApplicationRecord
   validates :title, :destination, :category, :time_from, presence: true
   validates :category, inclusion: { in: CATEGORIES }
   validate :time_to_after_time_from
+
+  # Token for the shareable /join link (older events may not have one yet)
+  def join_token
+    regenerate_invitation_link if invitation_link.blank?
+    invitation_link
+  end
 
   def organizer?(user)
     user_id == user&.id
@@ -27,8 +34,24 @@ class Event < ApplicationRecord
     [user] + invitations.reject(&:declined?).map(&:user)
   end
 
+  # { "eat" => 5, "visit" => 3 } — how many suggestions of each kind
+  def suggestion_counts
+    suggestions.group(:kind).count
+  end
+
+  # { "eat" => 1, "visit" => 0 } — how many suggestions this user has voted on
+  def vote_counts_for(user)
+    votes.where(user: user).group("suggestions.kind").count
+  end
+
+  def generating_suggestions?
+    suggestions_status == "generating"
+  end
+
+  # An event with no date yet counts as upcoming (still being planned)
   def upcoming?
-    (time_to || time_from) >= Time.current
+    date = time_to || time_from
+    date.nil? || date >= Time.current
   end
 
   # Events the user organizes or is invited to

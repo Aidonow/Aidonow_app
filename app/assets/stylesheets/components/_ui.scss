@@ -117,3 +117,74 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
   z-index: 10;
   .container { max-width: 720px; }
 }
+
+// ---- Form sections & selectable chips (preferences) ----
+.field-title { font-size: 15.5px; font-weight: 700; margin: 0 0 .5rem; }
+
+.chip-group { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.chip-option {
+  background: transparent;
+  border: 1.5px solid $line;
+  padding: .35rem .85rem;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  &:hover { border-color: $ink; }
+}
+.chip-option.chip-sun   { background: $sun; border-color: $sun; color: #3F3100; }
+.chip-option.chip-avoid { color: $red; border-color: rgba($red, .35);
+  .emoji { display: none; }
+  &::before { content: "🚫"; }
+}
+
+// Checkbox rendered as chip
+.chip-check, .chip-radio {
+  input { position: absolute; opacity: 0; pointer-events: none; }
+  input:focus-visible + label { outline: 2px solid $coral; outline-offset: 2px; }
+}
+.chip-check input:checked + label { background: $sun; border-color: $sun; color: #3F3100; }
+.chip-check-mint input:checked + label { background: $mint; border-color: $mint; color: #0E5E47; }
+.chip-radio input:checked + label.chip-option { background: $ink; border-color: $ink; color: $cream; font-weight: 700; }
+.person-message { font-size: 13px; font-style: italic; margin-top: .15rem; }
+.page-title .brand-ai { color: $coral; }
+
+// Round icon button (edit pencil…)
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: $surface;
+  border: 1.5px solid $line;
+  color: $ink;
+  font-size: 15px;
+  &:hover { border-color: $coral; color: $coral; }
+}
+
+
+// "+" chip to add a custom value
+.chip-add {
+  @extend .chip;
+  background: transparent;
+  border: 1.5px dashed $line;
+  font-weight: 800;
+  font-size: 15px;
+  padding: .2rem .8rem;
+  color: $muted;
+  cursor: pointer;
+  &:hover { border-color: $coral; color: $coral; }
+}
+.chip-add-form { display: inline-flex; gap: .35rem; align-items: center; }
+.chip-add-form[hidden] { display: none; }
+.chip-add-input {
+  border: 1.5px solid $coral;
+  border-radius: 999px;
+  padding: .3rem .8rem;
+  font-size: 13.5px;
+  width: 9rem;
+  &:focus { outline: none; box-shadow: 0 0 0 .2rem rgba($coral, .2); }
+}

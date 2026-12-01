@@ -1,11 +1,13 @@
 <%# locals: event, invitations %>
 <h2 class="section-title">Who's coming?</h2>
+<% messages = event.preferences.where.not(message: [nil, ""]).pluck(:user_id, :message).to_h %>
 
 <div class="person-row">
   <%= avatar(event.user) %>
   <div class="flex-grow-1">
     <div class="person-name"><%= display_name(event.user, you: true) %></div>
     <div class="person-status">Organiser</div>
+    <% if messages[event.user_id] %><div class="person-message">“<%= messages[event.user_id] %>”</div><% end %>
   </div>
 </div>
 
@@ -21,10 +23,17 @@
       <% else %>
         <div class="person-status">Waiting</div>
       <% end %>
+      <% if messages[invitation.user_id] %><div class="person-message">“<%= messages[invitation.user_id] %>”</div><% end %>
     </div>
-    <% if invitation.pending? && policy(invitation).remind? %>
-      <%= button_to "Remind", remind_invitation_path(invitation), method: :patch, class: "btn-link-ink" %>
-    <% end %>
+    <div class="d-flex align-items-center gap-3">
+      <% if invitation.pending? && policy(invitation).remind? %>
+        <%= button_to "Remind", remind_invitation_path(invitation), method: :patch, class: "btn-link-ink" %>
+      <% end %>
+      <% if policy(invitation).destroy? %>
+        <%= button_to "Remove", invitation_path(invitation), method: :delete, class: "btn-link-danger",
+                      form: { data: { turbo_confirm: "Remove #{display_name(invitation.user)} from the trip? Their profile and votes will be deleted." } } %>
+      <% end %>
+    </div>
   </div>
 <% end %>
 
@@ -33,9 +42,25 @@
 </p>
 
 <% if policy(Invitation.new(event: event)).create? %>
+  <h3 class="section-title" style="font-size: 16px;">Share the invite link</h3>
+  <div class="invite-link" data-controller="clipboard">
+    <span aria-hidden="true">🔗</span>
+    <input type="text" readonly value="<%= join_url(event.join_token) %>" class="invite-link-url"
+           data-clipboard-target="source" data-action="click->clipboard#select" aria-label="Invite link">
+    <button type="button" class="btn-link-ink text-nowrap" data-action="clipboard#copy" data-clipboard-target="button">Copy link</button>
+  </div>
+
   <h3 class="section-title" style="font-size: 16px;">Invite a friend</h3>
-  <%= form_with url: event_invitations_path(event), scope: :invitation, class: "d-flex gap-2" do |f| %>
-    <%= f.email_field :email, placeholder: "Their email on AIdonow", required: true, class: "form-control" %>
-    <%= f.submit "Invite", class: "btn btn-primary px-4" %>
+  <%= form_with url: event_invitations_path(event), scope: :invitation,
+                data: { controller: "friend-search", friend_search_url_value: suggestions_event_invitations_path(event) } do |f| %>
+    <div class="d-flex gap-2 position-relative">
+      <%= f.hidden_field :user_id, data: { friend_search_target: "userId" } %>
+      <%= f.text_field :query, placeholder: "Type a name or an email", required: true, autocomplete: "off",
+                       class: "form-control", role: "combobox", aria: { autocomplete: "list", expanded: false, controls: "friend-suggestions" },
+                       data: { friend_search_target: "input",
+                               action: "input->friend-search#search keydown->friend-search#navigate blur->friend-search#close" } %>
+      <%= f.submit "Invite", class: "btn btn-primary px-4" %>
+      <ul id="friend-suggestions" class="friend-suggestions" role="listbox" hidden data-friend-search-target="list"></ul>
+    </div>
   <% end %>
 <% end %>

@@ -13,27 +13,34 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     @upcoming.invitations.create!(user: @guest)
   end
 
-  test "home renders signed out and in" do
+  test "home signed out shows sign up, no trips" do
     get root_path
     assert_select "h1", /the group decides/
-    sign_in @org
-    get root_path
-    assert_select "a", "My trips"
+    assert_select "a", "Sign up"
+    assert_select ".card-ad", 0
   end
 
-  test "my trips splits upcoming and past, title defaults to destination" do
+  test "home lists upcoming trips and history, with a new trip button" do
     sign_in @org
-    get events_path
+    get root_path
     assert_response :success
-    assert_select ".card-hero .card-hero-title", "London"
+    assert_select ".section-title", "Coming up"
+    assert_select ".card-ad .card-title-sm", "London"
     assert_select ".card-ad .card-title-sm", "Lisbon"
-    assert_select ".card-hero .avatar-stack .avatar-initial", 2
-    assert_select ".section-title", "Past trips"
+    assert_select ".avatar-stack .avatar-initial", 3 # London: Lea + Hugo, Lisbon: Lea
+    assert_select ".section-title", "My history"
+    assert_select "a[href=?]", new_event_path
+  end
+
+  test "events index route is gone" do
+    assert_raises(ActionController::RoutingError) do
+      Rails.application.routes.recognize_path("/events", method: :get)
+    end
   end
 
   test "invitee sees the trip with a new-invite chip and the invite banner" do
     sign_in @guest
-    get events_path
+    get root_path
     assert_select ".chip-coral", "New invite"
     get event_path(@upcoming)
     assert_select ".invite-banner h1", /Lea invited you to London/
@@ -44,8 +51,8 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     get new_event_path
     assert_response :success
     assert_select "[data-controller=trip-duration]"
-    post events_path, params: { event: { destination: "Paris", category: "outing", time_from: 2.days.from_now } }
-    assert_equal "Paris", Event.last.title
+    post events_path, params: { event: { destination: "Paris", category: "hangout", time_from: 2.days.from_now } }
+    assert_equal "Paris", Event.order(:id).last.title
     follow_redirect!
     assert_select ".section-title", "Who's coming?"
   end

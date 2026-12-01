@@ -4,20 +4,25 @@ Rails.application.routes.draw do
 
   get "up" => "rails/health#show", as: :rails_health_check
 
-  resources :events, only: [:index, :show, :new, :create, :destroy] do
-    resources :invitations, only: [:create]
+  resources :events, only: [:show, :new, :create, :edit, :update, :destroy] do
+    resources :invitations, only: [:create] do
+      collection { get :suggestions } # name autocomplete for the organizer
+    end
     resource  :preference,  only: [:edit, :update]
-    resources :suggestions, only: [:index]
+    resources :suggestions, only: [:index, :create]
     resource  :result,      only: [:show]
   end
 
-  resources :invitations, only: [:update] do
+  # Shareable invite link: /join/<event.invitation_link>
+  get "join/:token", to: "invitations#join", as: :join
+
+  resources :invitations, only: [:update, :destroy] do
     member { patch :remind }
   end
   resources :suggestions, only:[] do
     resources :votes, only: [:create]
     end
-  resources :profiles, only: [:update]
+  resource :profile, only: [:show, :update] # /profile, the current user's own
 end
 
 # POST	users	create

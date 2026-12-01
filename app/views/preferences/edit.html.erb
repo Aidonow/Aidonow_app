@@ -1,0 +1,37 @@
+<div class="container page">
+  <% if @invitation&.pending? %>
+    <div class="invite-banner">
+      <%= avatar(@event.user) %>
+      <h1><%= display_name(@event.user) %> invited you to <%= @event.destination %></h1>
+    </div>
+  <% else %>
+    <h1 class="page-title">My profile for <%= @event.title %></h1>
+  <% end %>
+  <p class="page-subtitle mb-3">From <%= trip_dates(@event).sub(" → ", " to ") %>.</p>
+
+  <div class="note mb-4">🔒 Your profile goes to the AI, not to the group.</div>
+
+  <%= simple_form_for @preference, url: event_preference_path(@event), method: :patch, html: { id: "preference-form" } do |f| %>
+    <%= f.error_notification %>
+
+    <% if @from_profile %>
+      <p class="caption mb-3">Pre-filled from <%= link_to "your profile", profile_path %>. Changes here only apply to this trip.</p>
+    <% end %>
+    <%= render "preferences/fields/all", f: f, preference: @preference, constraints_title: "Extra details for this trip" %>
+
+    <h2 class="field-title">Note for the AI <span class="caption fw-normal">(private)</span></h2>
+    <%= f.input :notes, as: :text, label: false,
+                placeholder: "I love long walks, and I'd rather skip Japanese food this weekend.",
+                input_html: { rows: 3 } %>
+
+    <h2 class="field-title">Message to the group <span class="caption fw-normal">(optional)</span></h2>
+    <%= f.input :message, label: false, placeholder: "Arriving Saturday around 10:30 😊" %>
+  <% end %>
+</div>
+
+<div class="action-bar">
+  <div class="container d-flex gap-2">
+    <%= link_to "Cancel", event_path(@event), class: "btn btn-ghost btn-lg w-50" %>
+    <button type="submit" form="preference-form" class="btn btn-primary btn-lg w-50">🔒 Share with the AI</button>
+  </div>
+</div>
