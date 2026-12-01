@@ -1,20 +1,56 @@
 class InvitationsController < ApplicationController
-  before_action :set_invitation, only: [:update, :remind]
+  before_action :set_invitation, only: [:update, :remind, :destroy]
 
   # POST /events/:event_id/invitations
+  # Accepts a picked suggestion (user_id), an email, or a name
   def create
     @event = Event.find(params[:event_id])
-    invitee = User.find_by(email: params.dig(:invitation, :email).to_s.strip.downcase)
+    query = params.dig(:invitation, :query).to_s.strip
+    invitee = find_invitee(params.dig(:invitation, :user_id), query)
     @invitation = @event.invitations.new(user: invitee)
     authorize @invitation
 
     if invitee.nil?
-      redirect_to @event, alert: "No user found with this email.", status: :see_other
+      redirect_to @event, alert: "Nobody called “#{query}” on AIdonow.", status: :see_other
     elsif @invitation.save
-      redirect_to @event, notice: "#{invitee.email} has been invited.", status: :see_other
+      redirect_to @event, notice: "#{helpers.display_name(invitee)} has been invited.", status: :see_other
     else
       redirect_to @event, alert: @invitation.errors.full_messages.to_sentence, status: :see_other
     end
+  end
+
+  # GET /events/:event_id/invitations/suggestions?q=ka  (JSON, organizer only)
+  def suggestions
+    @event = Event.find(params[:event_id])
+    authorize Invitation.new(event: @event), :create?
+
+    taken = @event.invitations.select(:user_id)
+    users = params[:q].to_s.strip.length < 1 ? User.none :
+      User.name_starts_with(params[:q]).where.not(id: taken).where.not(id: @event.user_id).order(:email).limit(6)
+
+    render json: users.map { |u|
+      { id: u.id, name: helpers.display_name(u), initial: u.initial,
+        color: "avatar-c#{u.id % ApplicationHelper::AVATAR_COLORS}" }
+    }
+  end
+
+  # DELETE /invitations/:id  (organizer removes someone)
+  def destroy
+    name = helpers.display_name(@invitation.user)
+    @invitation.destroy
+    redirect_to @invitation.event, notice: "#{name} was removed from the trip.", status: :see_other
+  end
+
+  # GET /join/:token  (shareable link; Devise brings you back here after login)
+  def join
+    @event = Event.find_by!(invitation_link: params[:token])
+    @invitation = @event.invitations.find_or_initialize_by(user: current_user)
+    authorize @invitation, :join?
+
+    @invitation.update!(status: "pending") if @invitation.new_record? || @invitation.declined?
+    redirect_to edit_event_preference_path(@event)
+  rescue Pundit::NotAuthorizedError
+    redirect_to @event # the organizer opened their own link
   end
 
   # PATCH /invitations/:id  (invitee accepts or declines)
@@ -33,6 +69,13 @@ class InvitationsController < ApplicationController
   end
 
   private
+
+  def find_invitee(user_id, query)
+    return User.find_by(id: user_id) if user_id.present?
+    return User.find_by(email: query.downcase) if query.include?("@")
+
+    User.find_by_name(query)
+  end
 
   def set_invitation
     @invitation = Invitation.find(params[:id])

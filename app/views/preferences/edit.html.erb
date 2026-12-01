@@ -1,0 +1,78 @@
+<div class="container page">
+  <% if @invitation&.pending? %>
+    <div class="invite-banner">
+      <%= avatar(@event.user) %>
+      <h1><%= display_name(@event.user) %> invited you to <%= @event.destination %></h1>
+    </div>
+  <% else %>
+    <h1 class="page-title">My profile for <%= @event.title %></h1>
+  <% end %>
+  <p class="page-subtitle mb-3">From <%= trip_dates(@event).sub(" → ", " to ") %>.</p>
+
+  <div class="note mb-4">🔒 Your profile goes to the AI, not to the group.</div>
+
+  <%= simple_form_for @preference, url: event_preference_path(@event), method: :patch, html: { id: "preference-form" } do |f| %>
+    <%= f.error_notification %>
+
+    <h2 class="field-title">Your profile</h2>
+    <p class="caption mb-2">Interests</p>
+    <div class="chip-group mb-3">
+      <% Preference::INTERESTS.each do |key, label| %>
+        <span class="chip-check">
+          <%= check_box_tag "preference[interests][]", key, @preference.interests.include?(key), id: "interest_#{key}" %>
+          <label for="interest_<%= key %>" class="chip chip-option"><%= label %></label>
+        </span>
+      <% end %>
+      <%= hidden_field_tag "preference[interests][]", "" %>
+    </div>
+
+    <p class="caption mb-2">Food · tap once for “I like”, twice for “I avoid”</p>
+    <div class="chip-group mb-3">
+      <% Preference::FOODS.each do |key, label| %>
+        <% emoji, name = label.split(" ", 2) %>
+        <span data-controller="tri-chip">
+          <%= hidden_field_tag "preference[foods][#{key}]", @preference.foods[key], data: { tri_chip_target: "input" } %>
+          <button type="button" class="chip chip-option" data-tri-chip-target="chip" data-action="tri-chip#cycle">
+            <span class="emoji"><%= emoji %></span> <%= name %>
+          </button>
+        </span>
+      <% end %>
+    </div>
+
+    <p class="caption mb-2">Budget per meal or visit</p>
+    <div class="chip-group mb-4">
+      <% Preference::BUDGETS.each_with_index do |budget, i| %>
+        <span class="chip-radio">
+          <%= f.radio_button :budgets, budget, id: "budget_#{i}" %>
+          <label for="budget_<%= i %>" class="chip chip-option px-3"><%= budget %></label>
+        </span>
+      <% end %>
+    </div>
+
+    <h2 class="field-title">Extra details for this trip</h2>
+    <div class="chip-group mb-4">
+      <% Preference::CONSTRAINTS.each do |key, label| %>
+        <span class="chip-check chip-check-mint">
+          <%= check_box_tag "preference[constraints][]", key, @preference.constraints.include?(key), id: "constraint_#{key}" %>
+          <label for="constraint_<%= key %>" class="chip chip-option"><%= label %></label>
+        </span>
+      <% end %>
+      <%= hidden_field_tag "preference[constraints][]", "" %>
+    </div>
+
+    <h2 class="field-title">Note for the AI <span class="caption fw-normal">(private)</span></h2>
+    <%= f.input :notes, as: :text, label: false,
+                placeholder: "I love long walks, and I'd rather skip Japanese food this weekend.",
+                input_html: { rows: 3 } %>
+
+    <h2 class="field-title">Message to the group <span class="caption fw-normal">(optional)</span></h2>
+    <%= f.input :message, label: false, placeholder: "Arriving Saturday around 10:30 😊" %>
+  <% end %>
+</div>
+
+<div class="action-bar">
+  <div class="container d-flex gap-2">
+    <%= link_to "Cancel", event_path(@event), class: "btn btn-ghost btn-lg w-50" %>
+    <button type="submit" form="preference-form" class="btn btn-primary btn-lg w-50">🔒 Share with the AI</button>
+  </div>
+</div>

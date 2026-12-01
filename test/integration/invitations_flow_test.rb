@@ -12,19 +12,19 @@ class InvitationsFlowTest < ActionDispatch::IntegrationTest
   test "organizer invites by email, cannot invite twice, can remind" do
     sign_in @org
     get event_path(@event)
-    assert_select "input[type=email][name='invitation[email]']"
+    assert_select "input[name='invitation[query]']"
 
-    post event_invitations_path(@event), params: { invitation: { email: " GUEST@test.io " } }
+    post event_invitations_path(@event), params: { invitation: { query: " GUEST@test.io " } }
     assert_redirected_to event_path(@event)
     assert_equal "pending", @event.invitations.find_by(user: @guest).status
 
-    post event_invitations_path(@event), params: { invitation: { email: "guest@test.io" } }
+    post event_invitations_path(@event), params: { invitation: { query: "guest@test.io" } }
     follow_redirect!
     assert_match "already invited", response.body
 
-    post event_invitations_path(@event), params: { invitation: { email: "nobody@test.io" } }
+    post event_invitations_path(@event), params: { invitation: { query: "nobody@test.io" } }
     follow_redirect!
-    assert_match "No user found", response.body
+    assert_match "Nobody called", response.body
 
     patch remind_invitation_path(@event.invitations.first)
     follow_redirect!
@@ -37,8 +37,8 @@ class InvitationsFlowTest < ActionDispatch::IntegrationTest
 
     get event_path(@event)
     assert_response :success
-    assert_select "button", text: "Join the trip"
-    assert_select "input[name='invitation[email]']", count: 0
+    assert_select "a", text: "Join & share my profile"
+    assert_select "input[name='invitation[query]']", count: 0
 
     patch invitation_path(invitation), params: { invitation: { status: "accepted" } }
     assert_equal "accepted", invitation.reload.status
@@ -47,7 +47,7 @@ class InvitationsFlowTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_match "not authorized", response.body
 
-    post event_invitations_path(@event), params: { invitation: { email: "org@test.io" } }
+    post event_invitations_path(@event), params: { invitation: { query: "org@test.io" } }
     follow_redirect!
     assert_match "not authorized", response.body
   end
