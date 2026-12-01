@@ -8,7 +8,7 @@ Rails.application.routes.draw do
     resources :invitations, only: [:create] do
       collection { get :suggestions } # name autocomplete for the organizer
     end
-    resource  :preference,  only: [:edit, :update]
+    resource  :preference,  only: [:edit, :update, :destroy]
     resources :suggestions, only: [:index, :create]
     resource  :result,      only: [:show]
   end

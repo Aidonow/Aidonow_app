@@ -32,8 +32,12 @@
       <strong><%= @event.preferences.count %> of <%= @event.members.size %></strong> profiles shared
       <% if @my_preference %><br><span class="status-ok" style="font-size: 13px;">✓ Yours is shared</span><% end %>
     </span>
-    <%= link_to (@my_preference ? "Edit mine" : "Share my profile"),
-                edit_event_preference_path(@event), class: "btn #{@my_preference ? 'btn-ghost' : 'btn-primary'}" %>
+    <% if @my_preference %>
+      <%= button_to "Cancel", event_preference_path(@event), method: :delete, class: "btn btn-ghost",
+                    form: { data: { turbo_confirm: "Stop sharing your profile for this trip?" } } %>
+    <% else %>
+      <%= link_to "Share my profile", edit_event_preference_path(@event), class: "btn btn-primary" %>
+    <% end %>
   </div>
 
   <h2 class="section-title">Vote</h2>
