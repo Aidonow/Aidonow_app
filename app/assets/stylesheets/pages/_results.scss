@@ -1,0 +1,310 @@
+
+/* ========================================= */
+/* AIDONOW - RESULTS PAGE                     */
+/* Design System officiel                     */
+/* ========================================= */
+
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap");
+
+/* Couleurs officielles Aidonow */
+$results-background: #FFF8F2;
+$results-surface: #FFFFFF;
+$results-surface-2: #FCEDE1;
+$results-ink: #14283C;
+$results-secondary: #5A6878;
+$results-border: #EADCCF;
+$results-coral: #FF6E5A;
+$results-mint: #DDF5EE;
+$results-yellow: #FFD84D;
+$results-green: #14936D;
+$results-red: #D23F3F;
+
+/* ========================================= */
+/* PAGE PRINCIPALE                            */
+/* ========================================= */
+
+.results-page {
+  min-height: 100vh;
+  background-color: $results-background;
+  color: $results-ink;
+  font-family: "Bricolage Grotesque", sans-serif;
+  padding: 32px 16px;
+}
+
+.results-container {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ========================================= */
+/* LIEN BACK TO TRIP                          */
+/* ========================================= */
+
+.results-back {
+  margin-bottom: 32px;
+
+  a {
+    color: $results-secondary;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+
+    &:hover {
+      color: $results-coral;
+    }
+  }
+}
+
+/* ========================================= */
+/* TITRE PLAN DECIDED                         */
+/* ========================================= */
+
+.results-heading {
+  text-align: center;
+  margin-bottom: 36px;
+
+  h1 {
+    display: inline-block;
+    background-color: $results-yellow;
+    color: $results-ink;
+
+    border: 3px solid $results-ink;
+    border-radius: 30px;
+
+    box-shadow: 5px 6px 0 $results-ink;
+
+    padding: 12px 22px;
+    margin: 0;
+
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.15;
+
+    transform: rotate(-2deg);
+  }
+}
+
+/* ========================================= */
+/* CARTE PRINCIPALE                           */
+/* ========================================= */
+
+.results-card {
+  background-color: $results-surface;
+  border: 3px solid $results-ink;
+  border-radius: 26px;
+
+  box-shadow: 6px 7px 0 $results-ink;
+
+  padding: 28px;
+}
+
+/* ========================================= */
+/* INFORMATIONS DU VOYAGE                     */
+/* ========================================= */
+
+.results-header {
+  margin-bottom: 28px;
+
+  .results-subtitle {
+    color: $results-secondary;
+    font-size: 12.5px;
+    font-weight: 400;
+    margin-bottom: 4px;
+  }
+
+  h2 {
+    color: $results-ink;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+
+  .results-dates {
+    color: $results-coral;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 0;
+  }
+}
+
+/* ========================================= */
+/* PROGRAMME FINAL                            */
+/* ========================================= */
+
+.results-program {
+  h3 {
+    color: $results-ink;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+}
+
+/* Texte généré pour les recommandations */
+.results-content {
+  border-left: 3px solid $results-border;
+  padding-left: 20px;
+
+  color: $results-ink;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.7;
+
+  p {
+    margin-bottom: 14px;
+  }
+}
+
+/* ========================================= */
+/* MESSAGE DE CONFIRMATION                    */
+/* ========================================= */
+
+.results-success {
+  background-color: $results-mint;
+  color: $results-green;
+
+  border-radius: 12px;
+
+  text-align: center;
+  padding: 14px;
+  margin-top: 25px;
+
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ========================================= */
+/* AUCUN RESULTAT DISPONIBLE                  */
+/* ========================================= */
+
+.results-empty {
+  text-align: center;
+  padding: 35px 10px;
+
+  .results-empty-icon {
+    font-size: 42px;
+    margin-bottom: 15px;
+  }
+
+  h3 {
+    color: $results-ink;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  p {
+    color: $results-secondary;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .results-btn {
+    margin-top: 15px;
+  }
+}
+
+/* ========================================= */
+/* ACTIONS : MAP / SHARE                      */
+/* ========================================= */
+
+.results-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+/* Base commune aux boutons */
+.results-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 15px 20px;
+  border-radius: 14px;
+
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+
+  text-align: center;
+  text-decoration: none;
+
+  transition: background-color 0.2s ease,
+              color 0.2s ease,
+              opacity 0.2s ease;
+
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+/* Bouton secondaire : View map */
+.results-btn-outline {
+  background-color: transparent;
+  color: $results-ink;
+  border: 2px solid $results-border;
+
+  &:hover {
+    background-color: $results-surface-2;
+    color: $results-ink;
+  }
+}
+
+/* Bouton principal : Share with the group */
+.results-btn-primary {
+  background-color: $results-coral;
+  color: $results-surface;
+  border: 2px solid $results-coral;
+
+  &:hover {
+    background-color: darken($results-coral, 8%);
+    color: $results-surface;
+  }
+}
+
+/* Les boutons prennent la largeur disponible */
+.results-actions .results-btn {
+  flex: 1;
+}
+
+/* ========================================= */
+/* RESPONSIVE MOBILE                          */
+/* ========================================= */
+
+@media (max-width: 480px) {
+
+  .results-page {
+    padding: 24px 16px;
+  }
+
+  .results-heading {
+    margin-bottom: 32px;
+  }
+
+  .results-heading h1 {
+    font-size: 32px;
+    padding: 12px 18px;
+  }
+
+  .results-card {
+    padding: 20px 16px;
+  }
+
+  .results-header h2 {
+    font-size: 32px;
+  }
+
+  .results-actions {
+    gap: 10px;
+  }
+
+  .results-actions .results-btn {
+    padding: 13px 10px;
+    font-size: 13px;
+  }
+}
