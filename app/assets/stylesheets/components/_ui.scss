@@ -188,3 +188,36 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
   width: 9rem;
   &:focus { outline: none; box-shadow: 0 0 0 .2rem rgba($coral, .2); }
 }
+
+// ---- Date bar (date | time on one line, Sixt-style) ----
+.date-bar {
+  display: flex;
+  background: $surface;
+  border: 1.5px solid $line;
+  border-radius: 14px;
+  overflow: hidden;
+  &.is-invalid { border-color: $red; }
+}
+.date-bar-cell {
+  position: relative;
+  min-width: 0;
+  padding: .55rem .9rem;
+  cursor: pointer;
+  & + & { border-left: 1.5px solid $line; }
+  &:focus-within { background: $surface-2; }
+  // Native picker covers the cell but stays invisible
+  input {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    opacity: 0; border: 0; cursor: pointer;
+  }
+}
+.date-bar-date { flex: 1 1 0; }
+.date-bar-time { flex: 0 0 35%; }
+.date-bar-label { display: block; font-size: 11px; color: $muted; line-height: 1.2; }
+.date-bar-value {
+  display: block;
+  font-weight: 700; font-size: 15px; color: $ink;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  &.is-empty { color: $muted; font-weight: 400; }
+}

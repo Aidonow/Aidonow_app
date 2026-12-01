@@ -6,8 +6,8 @@
 class SuggestionsGenerator
   class Error < StandardError; end
 
-  # Change the model without touching the code: OPENAI_MODEL=gpt-4.1-mini in .env
-  MODEL = ENV.fetch("OPENAI_MODEL", "gpt-5-mini")
+  # Fast and cheap; change it without touching the code with OPENAI_MODEL=... in .env
+  MODEL = ENV.fetch("OPENAI_MODEL", "gpt-4.1-mini")
   PER_KIND = 5 # 5 restaurants + 5 places, as on the prototype
 
   SUGGESTION_SCHEMA = {
