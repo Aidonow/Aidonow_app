@@ -3,11 +3,6 @@
 <article id="<%= dom_id(suggestion) %>" class="card-ad suggestion-card mb-3">
   <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %>">
     <span class="suggestion-emoji"><%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %></span>
-    <% if suggestion.photo_url.present? %>
-      <%# If the photo fails to load, it is removed and the emoji shows instead %>
-      <%= image_tag suggestion.photo_url, alt: suggestion.name, class: "suggestion-photo", loading: "lazy",
-                    referrerpolicy: "no-referrer", onerror: "this.remove()" %>
-    <% end %>
     <% if suggestion.area.present? %>
       <span class="suggestion-area">📍 <%= suggestion.area %></span>
     <% end %>

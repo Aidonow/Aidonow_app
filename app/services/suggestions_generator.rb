@@ -77,10 +77,9 @@ class SuggestionsGenerator
   # Swappable in tests: SuggestionsGenerator.client_builder = -> { FakeClient.new }
   class_attribute :client_builder, default: -> { OpenAI::Client.new } # reads OPENAI_API_KEY
 
-  def initialize(event, client: nil, photo_finder: PlacePhotoFinder.new)
+  def initialize(event, client: nil)
     @event = event
     @client = client || self.class.client_builder.call
-    @photo_finder = photo_finder
   end
 
   def call
@@ -94,7 +93,6 @@ class SuggestionsGenerator
         )
       end
     end
-    attach_photos
     @event.suggestions
   rescue JSON::ParserError, KeyError => e
     raise Error, "Unexpected answer from the AI: #{e.message}"
@@ -147,17 +145,6 @@ class SuggestionsGenerator
 
   def preferences
     @preferences ||= @event.preferences.where(user: members).to_a
-  end
-
-  # Looks up a photo for each new suggestion. Never fails the generation:
-  # a place without a photo keeps its emoji.
-  def attach_photos
-    return unless @photo_finder&.enabled?
-
-    @event.suggestions.each do |suggestion|
-      url = @photo_finder.find([suggestion.name, suggestion.area, @event.destination].compact_blank.join(", "))
-      suggestion.update_column(:photo_url, url) if url
-    end
   end
 
   # The whole group at a glance, so the AI weighs interests, budget and wishes together.

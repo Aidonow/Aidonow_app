@@ -64,16 +64,6 @@
   li { margin-bottom: .2rem; }
 }
 
-// Photo from Google Places, drawn over the emoji (which stays as the fallback)
-.suggestion-photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.suggestion-area { z-index: 1; }
-
 // 5-star rating — stars are in the DOM 5 → 1, row-reverse shows them 1 → 5,
 // so "hovered star + the ones after it in the DOM" are the ones on its left.
 .star-rating {

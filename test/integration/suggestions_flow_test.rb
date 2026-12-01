@@ -65,14 +65,6 @@ class SuggestionsFlowTest < ActionDispatch::IntegrationTest
     assert_select "#suggestion_#{@mezze.id} .rating-summary", /4\.5.*2 ratings/m
   end
 
-  test "the card shows the place photo when there is one" do
-    @mezze.update!(photo_url: "https://photos.test/mezze.jpg")
-    sign_in @guest
-    get event_suggestions_path(@event)
-    assert_select "#suggestion_#{@mezze.id} img.suggestion-photo[src='https://photos.test/mezze.jpg']"
-    assert_select "#suggestion_#{@mezze.id} .suggestion-emoji", "🧆"
-  end
-
   test "vote via turbo stream replaces the card and the tabs" do
     sign_in @guest
     post suggestion_votes_path(@mezze), params: { rating: 3 }, as: :turbo_stream

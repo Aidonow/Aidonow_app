@@ -1,18 +1,6 @@
 require "test_helper"
 
 class SuggestionsGeneratorTest < ActiveSupport::TestCase
-  class FakePhotoFinder
-    attr_reader :queries
-
-    def initialize(photos) = (@photos = photos; @queries = [])
-    def enabled? = true
-
-    def find(query)
-      @queries << query
-      @photos[query]
-    end
-  end
-
   ANSWER = [
     { kind: "eat", name: "Mezze Lane", emoji: "🧆", label: "Lebanese", price: "£", area: "Bankside",
       reasons: ["🌱 Vegetarian options", "❤️ A favourite cuisine in the group"] },
@@ -63,15 +51,6 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     assert_match(/Personal notes are wishes/, SuggestionsGenerator::SYSTEM_PROMPT)
     assert_match(/cover every interest/, SuggestionsGenerator::SYSTEM_PROMPT)
     assert_match(/Budget: stay within the group budget/, SuggestionsGenerator::SYSTEM_PROMPT)
-  end
-
-  test "adds a photo to each suggestion when the photo finder finds one" do
-    finder = FakePhotoFinder.new("Mezze Lane, Bankside, London" => "https://photos.test/mezze.jpg")
-    SuggestionsGenerator.new(@event, client: @client, photo_finder: finder).call
-
-    assert_equal "https://photos.test/mezze.jpg", @event.suggestions.find_by(name: "Mezze Lane").photo_url
-    assert_nil @event.suggestions.find_by(name: "Tate Modern").photo_url
-    assert_equal ["Mezze Lane, Bankside, London", "Tate Modern, Bankside, London"], finder.queries
   end
 
   test "prompt works when nobody shared preferences" do
