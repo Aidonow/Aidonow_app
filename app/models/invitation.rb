@@ -1,4 +1,22 @@
 class Invitation < ApplicationRecord
+  STATUSES = %w[pending accepted declined].freeze
+
   belongs_to :event
   belongs_to :user
+
+  attribute :status, :string, default: "pending"
+
+  validates :status, inclusion: { in: STATUSES }
+  validates :user_id, uniqueness: { scope: :event_id, message: "is already invited" }
+  validate :organizer_not_invited
+
+  STATUSES.each do |s|
+    define_method("#{s}?") { status == s }
+  end
+
+  private
+
+  def organizer_not_invited
+    errors.add(:user, "is the organizer") if event && user && event.organizer?(user)
+  end
 end

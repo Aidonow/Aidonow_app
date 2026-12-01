@@ -1,6 +1,10 @@
-.alert {
+.flashes {
   position: fixed;
   bottom: 16px;
   right: 16px;
   z-index: 1000;
+  max-width: 360px;
 }
+.flashes .alert { border: 0; border-radius: 14px; font-weight: 600; box-shadow: 0 4px 16px rgba($ink, .12); }
+.flashes .alert-info    { background: $mint; color: #0E5E47; }
+.flashes .alert-warning { background: $surface-2; color: $red; }

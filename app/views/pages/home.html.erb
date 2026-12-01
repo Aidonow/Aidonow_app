@@ -1,20 +1,20 @@
-<div class="container my-5 text-center" style="max-width: 700px;">
-  <h1>AIdonow</h1>
-  <p class="lead">AI suggests, the group decides.</p>
+<div class="container page text-center">
+  <h1 class="page-title mt-5" style="font-size: 44px; letter-spacing: -1.6px;">
+    <span class="brand-ai" style="color: #FF6E5A;">AI</span> suggests,<br>the group decides.
+  </h1>
+  <p class="page-subtitle mx-auto" style="max-width: 420px;">
+    Create a trip, invite your group. The AI picks restaurants and visits that fit everyone, you all vote.
+  </p>
 
   <% if user_signed_in? %>
-    <%= link_to "New event", new_event_path, class: "btn btn-primary btn-lg my-3" %>
-
-    <div class="text-start mt-4">
-      <div class="d-flex justify-content-between align-items-center">
-        <h2 class="h5">My recent events</h2>
-        <%= link_to "See all", events_path %>
-      </div>
-      <%= render "events/list", events: current_user.events.order(time_from: :desc).limit(5),
-                                empty: "You haven't created any event yet." %>
+    <div class="d-flex gap-2 justify-content-center">
+      <%= link_to "New trip", new_event_path, class: "btn btn-primary btn-lg px-4" %>
+      <%= link_to "My trips", events_path, class: "btn btn-ghost btn-lg px-4" %>
     </div>
   <% else %>
-    <%= link_to "Sign up", new_user_registration_path, class: "btn btn-primary btn-lg my-3" %>
-    <%= link_to "Log in", new_user_session_path, class: "btn btn-outline-primary btn-lg my-3" %>
+    <div class="d-flex gap-2 justify-content-center">
+      <%= link_to "Sign up", new_user_registration_path, class: "btn btn-primary btn-lg px-4" %>
+      <%= link_to "Log in", new_user_session_path, class: "btn btn-ghost btn-lg px-4" %>
+    </div>
   <% end %>
 </div>

@@ -1,0 +1,41 @@
+<%# locals: event, invitations %>
+<h2 class="section-title">Who's coming?</h2>
+
+<div class="person-row">
+  <%= avatar(event.user) %>
+  <div class="flex-grow-1">
+    <div class="person-name"><%= display_name(event.user, you: true) %></div>
+    <div class="person-status">Organiser</div>
+  </div>
+</div>
+
+<% invitations.each do |invitation| %>
+  <div class="person-row">
+    <%= avatar(invitation.user) %>
+    <div class="flex-grow-1">
+      <div class="person-name"><%= display_name(invitation.user, you: true) %></div>
+      <% if invitation.accepted? %>
+        <div class="person-status status-ok">Coming</div>
+      <% elsif invitation.declined? %>
+        <div class="person-status status-no">Can't make it</div>
+      <% else %>
+        <div class="person-status">Waiting</div>
+      <% end %>
+    </div>
+    <% if invitation.pending? && policy(invitation).remind? %>
+      <%= button_to "Remind", remind_invitation_path(invitation), method: :patch, class: "btn-link-ink" %>
+    <% end %>
+  </div>
+<% end %>
+
+<p class="caption text-center mt-2">
+  <%= pluralize(event.members.size, "person", plural: "people") %> on this trip
+</p>
+
+<% if policy(Invitation.new(event: event)).create? %>
+  <h3 class="section-title" style="font-size: 16px;">Invite a friend</h3>
+  <%= form_with url: event_invitations_path(event), scope: :invitation, class: "d-flex gap-2" do |f| %>
+    <%= f.email_field :email, placeholder: "Their email on AIdonow", required: true, class: "form-control" %>
+    <%= f.submit "Invite", class: "btn btn-primary px-4" %>
+  <% end %>
+<% end %>
