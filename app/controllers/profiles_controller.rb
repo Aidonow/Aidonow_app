@@ -8,7 +8,7 @@ class ProfilesController < ApplicationController
   # PATCH /profile
   def update
     if @profile.update(profile_params)
-      redirect_to profile_path, notice: "Profile saved. It will pre-fill your next trips.", status: :see_other
+      redirect_to root_path, notice: "Profile saved. It will pre-fill your next trips.", status: :see_other
     else
       render :show, status: :unprocessable_entity
     end

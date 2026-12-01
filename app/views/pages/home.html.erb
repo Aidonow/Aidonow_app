@@ -7,9 +7,11 @@
       Create a trip, invite your group. The AI picks restaurants and visits that fit everyone, you all vote.
     </p>
     </div>
-    <div class="container text-center">
-      <%= link_to "+ New event", new_event_path, class: "btn btn-primary btn-lg" %>
-    </div>
+    <% if user_signed_in? %>
+      <div class="container text-center">
+        <%= link_to "+ New event", new_event_path, class: "btn btn-primary btn-lg" %>
+      </div>
+    <% end %>
 
   <% if user_signed_in? %>
     <% if @upcoming.any? %>
