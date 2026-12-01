@@ -18,7 +18,7 @@
           </div>
         </div>
       </div>
-    <% else %>
+    <% elsif !current_page?(root_path) %>
       <%= link_to "Log in", new_user_session_path, class: "nav-link" %>
     <% end %>
   </div>

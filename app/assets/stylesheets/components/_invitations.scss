@@ -53,3 +53,10 @@
   }
   .friend-empty { padding: .5rem .6rem; color: $muted; font-size: 14px; }
 }
+
+// Destination autocomplete: sits right under the input, above the hint/error.
+.place-suggestions {
+  top: calc(100% - .75rem);
+  i { color: $muted; width: 1rem; text-align: center; }
+  .place-context { font-weight: 400; color: $muted; font-size: 14px; }
+}
