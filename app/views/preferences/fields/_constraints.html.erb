@@ -1,0 +1,11 @@
+<%# locals: preference %>
+<div class="chip-group" data-controller="chip-adder" data-chip-adder-max-value="<%= Preference::CUSTOM_MAX - preference.custom(:constraints, Preference::CONSTRAINTS).size %>">
+  <% (Preference::CONSTRAINTS.keys + preference.custom(:constraints, Preference::CONSTRAINTS)).each_with_index do |key, i| %>
+    <%= render "preferences/fields/check_chip", field: :constraints, key: key, id: (Preference::CONSTRAINTS.key?(key) ? "constraint_#{key}" : "constraint_custom_#{i}"), mint: true,
+               label: Preference.label_for(Preference::CONSTRAINTS, key), checked: preference.constraints.include?(key) %>
+  <% end %>
+  <%= hidden_field_tag "preference[constraints][]", "", id: nil %>
+  <%= render layout: "preferences/fields/adder" do %>
+    <%= render "preferences/fields/check_chip", field: :constraints, key: "__VALUE__", label: "__VALUE__", checked: true, id: "__ID__", mint: true %>
+  <% end %>
+</div>

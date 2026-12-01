@@ -1,0 +1,24 @@
+<%# locals: preference — tap once "I like", twice "I avoid" %>
+<div data-controller="chip-adder" data-chip-adder-max-value="<%= Preference::CUSTOM_MAX - preference.custom(:foods, Preference::FOODS).size %>">
+  <p class="caption mb-2">Type of food</p>
+  <div class="chip-group mb-3">
+    <% Preference::FOOD_TYPES.each do |key, label| %>
+      <% emoji, name = label.split(" ", 2) %>
+      <%= render "preferences/fields/food_chip", key: key, emoji: emoji, name: name, value: preference.foods[key] %>
+    <% end %>
+  </div>
+
+  <p class="caption mb-2">Cuisines of the world</p>
+  <div class="chip-group">
+    <% Preference::FOOD_CUISINES.each do |key, label| %>
+      <% emoji, name = label.split(" ", 2) %>
+      <%= render "preferences/fields/food_chip", key: key, emoji: emoji, name: name, value: preference.foods[key] %>
+    <% end %>
+    <% preference.custom(:foods, Preference::FOODS).each do |key| %>
+      <%= render "preferences/fields/food_chip", key: key, emoji: "✨", name: key, value: preference.foods[key] %>
+    <% end %>
+    <%= render layout: "preferences/fields/adder" do %>
+      <%= render "preferences/fields/food_chip", key: "__VALUE__", emoji: "✨", name: "__VALUE__", value: "like" %>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,68 @@
+require "test_helper"
+
+class ProfileTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup do
+    @lea = User.create!(email: "lea@test.io", password: "secret123")
+    @hugo = User.create!(email: "hugo@test.io", password: "secret123")
+    @event = @hugo.events.create!(destination: "London", category: "trip",
+                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
+    @event.invitations.create!(user: @lea)
+  end
+
+  test "profile page renders the three sections and is linked from the navbar" do
+    sign_in @lea
+    get profile_path
+    assert_response :success
+    assert_select "h1", "My profile"
+    assert_equal ["Food", "Interests", "Budget", "My constraints"], css_select(".field-title").map(&:text)
+    assert_select ".dropdown-menu a[href=?]", profile_path
+  end
+
+  test "saving the profile stores a preference without event" do
+    sign_in @lea
+    patch profile_path, params: { preference: {
+      constraints: ["", "kids"], budgets: "€€", interests: ["", "nature"],
+      foods: { "japanese" => "like", "korean" => "avoid" }
+    } }
+    assert_redirected_to profile_path
+
+    profile = @lea.reload.profile
+    assert profile.profile?
+    assert_equal %w[kids], profile.constraints
+    assert_equal({ "japanese" => "like", "korean" => "avoid" }, profile.foods)
+    assert_equal 0, @event.preferences.count, "the profile is not a trip preference"
+
+    get profile_path
+    assert_select "#constraint_kids[checked]"
+    assert_select "#budget_1[checked]"
+  end
+
+  test "trip preferences show the same sections in the same order" do
+    sign_in @lea
+    get edit_event_preference_path(@event)
+    titles = css_select(".field-title").map { |n| n.text.squish }
+    assert_equal ["Food", "Interests", "Budget", "Extra details for this trip"], titles.first(4)
+  end
+
+  test "invalid budget re-renders" do
+    sign_in @lea
+    patch profile_path, params: { preference: { budgets: "€€€€" } }
+    assert_response :unprocessable_entity
+  end
+
+  test "a new trip preference is pre-filled from the profile, then independent" do
+    @lea.preferences.create!(event: nil, constraints: %w[dog], budgets: "€", interests: %w[culture])
+    sign_in @lea
+
+    get edit_event_preference_path(@event)
+    assert_select "#constraint_dog[checked]"
+    assert_select "#interest_culture[checked]"
+    assert_select "a[href=?]", profile_path, text: "your profile"
+
+    patch event_preference_path(@event), params: { preference: { constraints: [""], budgets: "€€€" } }
+    assert_equal [], @event.preferences.find_by(user: @lea).constraints
+    assert_equal %w[dog], @lea.reload.profile.constraints, "editing the trip doesn't touch the profile"
+  end
+end
