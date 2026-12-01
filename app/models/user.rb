@@ -18,6 +18,17 @@ class User < ApplicationRecord
     where("users.email ILIKE ?", "#{sanitize_sql_like(name.to_s.strip.downcase)}@%").first
   end
 
+  # People you've shared a trip with: anyone who organized or accepted a trip
+  # you organized or accepted. Only they show up in the invite autocomplete.
+  def travel_companions
+    my_trips = Event.where(user_id: id)
+                    .or(Event.where(id: invitations.where(status: "accepted").select(:event_id)))
+                    .select(:id)
+    User.where(id: Event.where(id: my_trips).select(:user_id))
+        .or(User.where(id: Invitation.where(event_id: my_trips, status: "accepted").select(:user_id)))
+        .where.not(id: id)
+  end
+
   def initial
     (try(:username).presence || email).to_s.first.to_s.upcase
   end

@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Name autocomplete for "Invite a friend": suggests AIdonow users as you type,
+// Name autocomplete for "Invite a friend": suggests people you've traveled with,
 // picking one fills the hidden user_id and submits.
 export default class extends Controller {
   static targets = ["input", "userId", "list"]
@@ -23,7 +23,7 @@ export default class extends Controller {
   render(users) {
     this.active = -1
     if (users.length === 0) {
-      this.listTarget.innerHTML = `<li class="friend-empty">Nobody found, try their email</li>`
+      this.listTarget.innerHTML = `<li class="friend-empty">Not among people you've traveled with. Try their email or share the invite link.</li>`
     } else {
       this.listTarget.innerHTML = ""
       users.forEach((user) => {

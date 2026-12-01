@@ -11,6 +11,12 @@ class InviteByNameAndRemoveTest < ActionDispatch::IntegrationTest
     @event = @org.events.create!(destination: "London", category: "trip",
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.invitations.create!(user: @hugo, status: "accepted")
+
+    # Lea already traveled with Karim and Kate (both joined a past trip), not with Zack
+    @zack = User.create!(email: "zack@test.io", password: "secret123")
+    past = @org.events.create!(destination: "Rome", category: "trip", time_from: 30.days.ago)
+    [@karim, @kate].each { |u| past.invitations.create!(user: u, status: "accepted") }
+    past.invitations.create!(user: @zack, status: "declined")
   end
 
   test "suggestions match names, skip people already on the trip" do
@@ -25,6 +31,20 @@ class InviteByNameAndRemoveTest < ActionDispatch::IntegrationTest
     assert_empty response.parsed_body, "the organizer is not suggested"
     get suggestions_event_invitations_path(@event, q: "100%")
     assert_empty response.parsed_body
+    get suggestions_event_invitations_path(@event, q: "z")
+    assert_empty response.parsed_body, "Zack never traveled with Lea"
+  end
+
+  test "only travel companions by name or pick; anyone by full email" do
+    sign_in @org
+    post event_invitations_path(@event), params: { invitation: { query: "zack" } }
+    follow_redirect!
+    assert_match "isn&#39;t someone you&#39;ve traveled with", response.body
+    post event_invitations_path(@event), params: { invitation: { query: "z", user_id: @zack.id } }
+    assert_not @event.invitations.exists?(user: @zack)
+
+    post event_invitations_path(@event), params: { invitation: { query: "zack@test.io" } }
+    assert @event.invitations.exists?(user: @zack)
   end
 
   test "guests cannot use the suggestions" do
@@ -45,7 +65,7 @@ class InviteByNameAndRemoveTest < ActionDispatch::IntegrationTest
 
     post event_invitations_path(@event), params: { invitation: { query: "Zoe" } }
     follow_redirect!
-    assert_match "Nobody called “Zoe”", response.body
+    assert_match "“Zoe” isn&#39;t someone you&#39;ve traveled with", response.body
   end
 
   test "organizer removes a guest, with their profile" do

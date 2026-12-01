@@ -35,7 +35,7 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select ".person-message", /Arriving Saturday/
-    assert_select "a", "Edit mine"
+    assert_select "button", "Cancel"
 
     get edit_event_preference_path(@event)
     assert_select "h1.page-title", /My profile for London/

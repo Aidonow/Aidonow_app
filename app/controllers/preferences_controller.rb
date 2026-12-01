@@ -1,5 +1,5 @@
 class PreferencesController < ApplicationController
-  before_action :set_preference
+  before_action :set_preference, only: [:edit, :update]
 
   def edit
   end
@@ -12,6 +12,15 @@ class PreferencesController < ApplicationController
     else
       render :edit, status: :unprocessable_entity
     end
+  end
+
+  # Withdraw your shared profile; you can share it again afterwards
+  def destroy
+    @event = Event.find(params[:event_id])
+    @preference = @event.preferences.find_by!(user: current_user)
+    authorize @preference
+    @preference.destroy
+    redirect_to @event, notice: "Your profile is no longer shared.", status: :see_other
   end
 
   private
