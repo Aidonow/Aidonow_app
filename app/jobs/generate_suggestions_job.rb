@@ -5,10 +5,10 @@ class GenerateSuggestionsJob < ApplicationJob
 
   def perform(event)
     SuggestionsGenerator.new(event).call
-    event.update!(suggestions_status: "ready")
+    event.update_column(:suggestions_status, "ready")
   rescue StandardError => e
     Rails.logger.error("[GenerateSuggestionsJob] event #{event.id}: #{e.class}: #{e.message}")
-    event.update!(suggestions_status: "failed")
+    event.update_column(:suggestions_status, "failed")
   ensure
     Turbo::StreamsChannel.broadcast_refresh_to(event, :suggestions)
   end

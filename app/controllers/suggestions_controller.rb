@@ -16,7 +16,7 @@ class SuggestionsController < ApplicationController
     authorize Suggestion.new(event: @event)
 
     unless @event.generating_suggestions?
-      @event.update!(suggestions_status: "generating")
+      @event.update_column(:suggestions_status, "generating")
       GenerateSuggestionsJob.perform_later(@event)
     end
     redirect_to event_suggestions_path(@event), status: :see_other
