@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_162634) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,6 +24,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_162634) do
     t.datetime "updated_at", null: false
     t.datetime "time_from"
     t.datetime "time_to"
+    t.string "suggestions_status"
     t.index ["user_id"], name: "index_events_on_user_id"
   end
 
@@ -63,6 +64,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_162634) do
     t.string "content"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "name"
+    t.string "kind", default: "eat", null: false
+    t.string "emoji"
+    t.string "label"
+    t.string "price"
+    t.string "area"
+    t.index ["event_id", "kind"], name: "index_suggestions_on_event_id_and_kind"
     t.index ["event_id"], name: "index_suggestions_on_event_id"
   end
 
@@ -84,6 +92,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_162634) do
     t.bigint "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["suggestion_id", "user_id"], name: "index_votes_on_suggestion_id_and_user_id", unique: true
     t.index ["suggestion_id"], name: "index_votes_on_suggestion_id"
     t.index ["user_id"], name: "index_votes_on_user_id"
   end
