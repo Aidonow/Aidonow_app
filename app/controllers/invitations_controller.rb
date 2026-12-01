@@ -11,7 +11,8 @@ class InvitationsController < ApplicationController
     authorize @invitation
 
     if invitee.nil?
-      redirect_to @event, alert: "“#{query}” isn't someone you've traveled with. Send them the invite link instead.", status: :see_other
+      why = query.include?("@") ? "Nobody called “#{query}” on AIdonow." : "“#{query}” isn't someone you've traveled with."
+      redirect_to @event, alert: "#{why} Send them the invite link instead.", status: :see_other
     elsif @invitation.save
       redirect_to @event, notice: "#{helpers.display_name(invitee)} has been invited.", status: :see_other
     else

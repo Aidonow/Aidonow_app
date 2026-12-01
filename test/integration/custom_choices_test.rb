@@ -31,7 +31,7 @@ class CustomChoicesTest < ActionDispatch::IntegrationTest
       constraints: ["", "kids", "Nut allergy"],
       foods: { "italian" => "like", "Thai" => "like", "  Spicy   food " => "avoid", "Ramen" => "" }
     } }
-    assert_redirected_to profile_path
+    assert_redirected_to root_path
 
     profile = @lea.reload.profile
     assert_equal ["nature", "Rock climbing"], profile.interests
