@@ -11,7 +11,7 @@ class InvitationsController < ApplicationController
     authorize @invitation
 
     if invitee.nil?
-      redirect_to @event, alert: "Nobody called “#{query}” on AIdonow.", status: :see_other
+      redirect_to @event, alert: "“#{query}” isn't someone you've traveled with. Send them the invite link instead.", status: :see_other
     elsif @invitation.save
       redirect_to @event, notice: "#{helpers.display_name(invitee)} has been invited.", status: :see_other
     else
@@ -20,13 +20,14 @@ class InvitationsController < ApplicationController
   end
 
   # GET /events/:event_id/invitations/suggestions?q=ka  (JSON, organizer only)
+  # Only suggests people you've already traveled with; others get the invite link
   def suggestions
     @event = Event.find(params[:event_id])
     authorize Invitation.new(event: @event), :create?
 
     taken = @event.invitations.select(:user_id)
     users = params[:q].to_s.strip.length < 1 ? User.none :
-      User.name_starts_with(params[:q]).where.not(id: taken).where.not(id: @event.user_id).order(:email).limit(6)
+      current_user.travel_companions.name_starts_with(params[:q]).where.not(id: taken).where.not(id: @event.user_id).order(:email).limit(6)
 
     render json: users.map { |u|
       { id: u.id, name: helpers.display_name(u), initial: u.initial,
@@ -70,11 +71,12 @@ class InvitationsController < ApplicationController
 
   private
 
+  # A full email reaches anyone; a name or a picked suggestion only your travel companions
   def find_invitee(user_id, query)
-    return User.find_by(id: user_id) if user_id.present?
-    return User.find_by(email: query.downcase) if query.include?("@")
+    return User.find_by(email: query.downcase) if user_id.blank? && query.include?("@")
 
-    User.find_by_name(query)
+    companions = current_user.travel_companions
+    user_id.present? ? companions.find_by(id: user_id) : companions.find_by_name(query)
   end
 
   def set_invitation
