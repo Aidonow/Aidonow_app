@@ -9,21 +9,35 @@
     <ul id="place-suggestions" class="friend-suggestions place-suggestions" role="listbox" hidden data-place-search-target="list"></ul>
   </div>
 
-  <div class="row g-3">
-    <div class="col-6">
-      <%= f.input :time_from, as: :datetime, html5: true, label: "Departure",
-                  input_html: { data: { trip_duration_target: "from", action: "trip-duration#update" } } %>
+  <% [[:time_from, "Departure", "from"], [:time_to, "Return", "to"]].each do |attr, label, key| %>
+    <% value = event.public_send(attr) %>
+    <div class="mb-3">
+      <span class="form-label d-block"><%= label %></span>
+      <%= f.hidden_field attr, value: value&.strftime("%Y-%m-%dT%H:%M"),
+                         data: { trip_duration_target: key } %>
+      <div class="date-bar <%= 'is-invalid' if event.errors[attr].any? %>">
+        <label class="date-bar-cell date-bar-date">
+          <span class="date-bar-label">Date</span>
+          <span class="date-bar-value" data-trip-duration-target="<%= key %>DateLabel">dd/mm/yyyy</span>
+          <input type="date" aria-label="<%= label %> date" value="<%= value&.strftime('%Y-%m-%d') %>"
+                 data-trip-duration-target="<%= key %>Date"
+                 data-action="trip-duration#update click->trip-duration#openPicker">
+        </label>
+        <label class="date-bar-cell date-bar-time">
+          <span class="date-bar-label">Time</span>
+          <span class="date-bar-value" data-trip-duration-target="<%= key %>TimeLabel">--:--</span>
+          <input type="time" aria-label="<%= label %> time" value="<%= value&.strftime('%H:%M') %>"
+                 data-trip-duration-target="<%= key %>Time"
+                 data-action="trip-duration#update click->trip-duration#openPicker">
+        </label>
+      </div>
+      <%= f.error attr, class: "invalid-feedback d-block" %>
     </div>
-    <div class="col-6">
-      <%= f.input :time_to, as: :datetime, html5: true, label: "Return",
-                  input_html: { data: { trip_duration_target: "to", action: "trip-duration#update" } } %>
-    </div>
-  </div>
+  <% end %>
 
   <div class="note-mint mb-4" data-trip-duration-target="summary" hidden></div>
 
-  <%= f.input :title, label: "Trip name", required: false, placeholder: "London weekend",
-              hint: "Optional, defaults to the destination." %>
+  <%= f.input :title, label: "Trip name", required: false, placeholder: "London weekend" %>
 
   <div class="mb-3">
     <span class="form-label d-block mb-2">Type</span>
