@@ -1,310 +1,373 @@
+// =========================================================
+// AIDONOW — RESULTS PAGE ("Plan decided!")
+// Référence : prototypes/assets/11-plan-decided.svg
+//             prototypes/assets/00-design-system.svg
+//
+// - Couleurs : variables globales de config/_colors.scss
+//   ($cream, $ink, $coral, $sun…), déjà importées avant ce fichier.
+// - Police : Bricolage Grotesque, chargée dans config/_fonts.scss.
+// - Toutes les règles sont scopées sous .results-page pour ne pas
+//   déborder sur les pages des collègues.
+// =========================================================
 
-/* ========================================= */
-/* AIDONOW - RESULTS PAGE                     */
-/* Design System officiel                     */
-/* ========================================= */
+// Teintes propres au prototype "Plan decided!"
+$results-sun-ink:   #3F3100; // texte sur fond jaune (design system)
+$results-day-coral: #E5533F; // titre de jour (couleur avatar 1)
+$results-mint-ink:  #0E5E47; // texte sur fond menthe (_ui.scss)
 
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&display=swap");
-
-/* Couleurs officielles Aidonow */
-$results-background: #FFF8F2;
-$results-surface: #FFFFFF;
-$results-surface-2: #FCEDE1;
-$results-ink: #14283C;
-$results-secondary: #5A6878;
-$results-border: #EADCCF;
-$results-coral: #FF6E5A;
-$results-mint: #DDF5EE;
-$results-yellow: #FFD84D;
-$results-green: #14936D;
-$results-red: #D23F3F;
-
-/* ========================================= */
-/* PAGE PRINCIPALE                            */
-/* ========================================= */
+// Ombres "décalées" pleines, sans flou, typiques du prototype
+$results-bubble-shadow: 5px 5px 0 $ink;
+$results-card-shadow:   4px 4px 0 $ink;
 
 .results-page {
-  min-height: 100vh;
-  background-color: $results-background;
-  color: $results-ink;
-  font-family: "Bricolage Grotesque", sans-serif;
-  padding: 32px 16px;
-}
+  min-height: calc(100vh - 72px);
+  background-color: $cream;
+  color: $ink;
+  font-family: $brand-font;
+  padding: 20px 20px 0;
 
-.results-container {
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-}
+  // ---------------------------------------------------------
+  // Conteneur
+  // ---------------------------------------------------------
+  .results-container {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
 
-/* ========================================= */
-/* LIEN BACK TO TRIP                          */
-/* ========================================= */
+  // ---------------------------------------------------------
+  // Lien "← Back to trip" (caption, secondaire)
+  // ---------------------------------------------------------
+  .results-back {
+    margin-bottom: 20px;
 
-.results-back {
-  margin-bottom: 32px;
+    a {
+      color: $muted;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: color .15s ease;
 
-  a {
-    color: $results-secondary;
-    text-decoration: none;
+      &:hover,
+      &:focus-visible { color: $coral; }
+    }
+  }
+
+  // ---------------------------------------------------------
+  // Bulle jaune "Plan decided!"
+  // Bulle inclinée -2.5°, bord ink 3px, ombre pleine 5px,
+  // petite queue en bas à gauche.
+  // ---------------------------------------------------------
+  .results-heading {
+    margin: 0 0 40px;
+    padding-right: 5px; // laisse la place à l'ombre
+
+    h1 {
+      position: relative;
+      display: inline-block;
+      margin: 0;
+      padding: 10px 26px 12px;
+
+      background-color: $sun;
+      color: $results-sun-ink;
+      border: 3px solid $ink;
+      border-radius: 28px;
+      box-shadow: $results-bubble-shadow;
+
+      font-family: $brand-font;
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+
+      transform: rotate(-2.5deg);
+      transform-origin: left center;
+
+      // Queue de la bulle (carré pivoté, bords ink en bas/droite)
+      &::after {
+        content: "";
+        position: absolute;
+        left: 40px;
+        bottom: -12px;
+        width: 20px;
+        height: 20px;
+        background-color: $sun;
+        border-right: 3px solid $ink;
+        border-bottom: 3px solid $ink;
+        transform: rotate(45deg);
+        border-bottom-right-radius: 3px;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------
+  // Carte principale blanche
+  // ---------------------------------------------------------
+  .results-card {
+    background-color: $surface;
+    border: 3px solid $ink;
+    border-radius: 22px;
+    box-shadow: $results-card-shadow;
+    padding: 18px 16px 20px;
+    margin-right: 4px; // l'ombre ne touche pas le bord de l'écran
+  }
+
+  // ---------------------------------------------------------
+  // En-tête du voyage
+  // ---------------------------------------------------------
+  .results-header {
+    margin-bottom: 22px;
+
+    .results-subtitle {
+      color: $muted;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.3;
+      margin: 0 0 4px;
+    }
+
+    h2 {
+      color: $ink;
+      font-family: $brand-font;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.1;
+      margin: 0 0 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .results-dates {
+      color: $results-day-coral;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.35;
+      margin: 0;
+    }
+  }
+
+  // ---------------------------------------------------------
+  // Programme final (texte généré via simple_format)
+  // ---------------------------------------------------------
+  .results-program h3 {
+    color: $ink;
+    font-family: $brand-font;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -.2px;
+    margin: 0 0 14px;
+  }
+
+  // Trait vertical de "timeline" comme entre les étapes du prototype
+  .results-content {
+    position: relative;
+    padding-left: 18px;
+    color: $ink;
+    font-size: 14.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      border-radius: 1px;
+      background-color: $line;
+    }
+
+    p {
+      margin: 0 0 14px;
+      &:last-child { margin-bottom: 0; }
+    }
+  }
+
+  // ---------------------------------------------------------
+  // Bandeau de confirmation (menthe)
+  // ---------------------------------------------------------
+  .results-success {
+    margin-top: 22px;
+    padding: 14px 16px;
+    background-color: $mint;
+    color: $results-mint-ink;
+    border-radius: 14px;
+    text-align: center;
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
+  }
 
-    &:hover {
-      color: $results-coral;
+  // ---------------------------------------------------------
+  // État vide : pas encore de résultat
+  // ---------------------------------------------------------
+  .results-empty {
+    text-align: center;
+    padding: 24px 4px 8px;
+
+    .results-empty-icon {
+      font-size: 42px;
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+
+    h3 {
+      color: $ink;
+      font-family: $brand-font;
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    p {
+      color: $muted;
+      font-size: 15px;
+      line-height: 1.55;
+      margin: 0 0 8px;
+    }
+
+    .results-btn {
+      margin-top: 14px;
+      min-width: 200px;
+    }
+  }
+
+  // ---------------------------------------------------------
+  // Barre d'actions collée en bas (comme le prototype) :
+  // fond crème, filet supérieur, "View map" secondaire étroit,
+  // "Share with the group" principal qui prend le reste.
+  // ---------------------------------------------------------
+  .results-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+
+    display: flex;
+    gap: 10px;
+
+    margin: 20px -20px 0;
+    padding: 14px 20px 18px;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+
+    background-color: $cream;
+    border-top: 1px solid $line;
+
+    .results-btn-outline { flex: 0 0 auto; min-width: 120px; }
+    .results-btn-primary { flex: 1 1 auto; }
+  }
+
+  // ---------------------------------------------------------
+  // Boutons (design system : 50px de haut, rayon 14, 15.5/700)
+  // ---------------------------------------------------------
+  .results-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 50px;
+    padding: 0 18px;
+
+    border-radius: 14px;
+    font-family: $brand-font;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    transition: background-color .15s ease, border-color .15s ease,
+                color .15s ease, transform .15s ease;
+
+    &:hover { text-decoration: none; }
+    &:active { transform: translateY(1px); }
+    &:focus-visible {
+      outline: 2px solid $coral;
+      outline-offset: 2px;
+    }
+  }
+
+  // Secondaire : contour beige 1.5px, texte ink
+  .results-btn-outline {
+    background-color: transparent;
+    color: $ink;
+    border: 1.5px solid $line;
+
+    &:hover,
+    &:focus-visible {
+      background-color: $surface;
+      border-color: $ink;
+      color: $ink;
+    }
+  }
+
+  // Principal : corail plein, texte blanc
+  .results-btn-primary {
+    background-color: $coral;
+    color: $surface;
+    border: 1.5px solid $coral;
+
+    &:hover,
+    &:focus-visible {
+      background-color: darken($coral, 6%);
+      border-color: darken($coral, 6%);
+      color: $surface;
     }
   }
 }
 
-/* ========================================= */
-/* TITRE PLAN DECIDED                         */
-/* ========================================= */
+// =========================================================
+// Responsive
+// =========================================================
 
-.results-heading {
-  text-align: center;
-  margin-bottom: 36px;
-
-  h1 {
-    display: inline-block;
-    background-color: $results-yellow;
-    color: $results-ink;
-
-    border: 3px solid $results-ink;
-    border-radius: 30px;
-
-    box-shadow: 5px 6px 0 $results-ink;
-
-    padding: 12px 22px;
-    margin: 0;
-
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -1px;
-    line-height: 1.15;
-
-    transform: rotate(-2deg);
-  }
-}
-
-/* ========================================= */
-/* CARTE PRINCIPALE                           */
-/* ========================================= */
-
-.results-card {
-  background-color: $results-surface;
-  border: 3px solid $results-ink;
-  border-radius: 26px;
-
-  box-shadow: 6px 7px 0 $results-ink;
-
-  padding: 28px;
-}
-
-/* ========================================= */
-/* INFORMATIONS DU VOYAGE                     */
-/* ========================================= */
-
-.results-header {
-  margin-bottom: 28px;
-
-  .results-subtitle {
-    color: $results-secondary;
-    font-size: 12.5px;
-    font-weight: 400;
-    margin-bottom: 4px;
-  }
-
-  h2 {
-    color: $results-ink;
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -1px;
-    line-height: 1.15;
-    margin-bottom: 8px;
-  }
-
-  .results-dates {
-    color: $results-coral;
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 0;
-  }
-}
-
-/* ========================================= */
-/* PROGRAMME FINAL                            */
-/* ========================================= */
-
-.results-program {
-  h3 {
-    color: $results-ink;
-    font-size: 19px;
-    font-weight: 700;
-    margin-bottom: 20px;
-  }
-}
-
-/* Texte généré pour les recommandations */
-.results-content {
-  border-left: 3px solid $results-border;
-  padding-left: 20px;
-
-  color: $results-ink;
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.7;
-
-  p {
-    margin-bottom: 14px;
-  }
-}
-
-/* ========================================= */
-/* MESSAGE DE CONFIRMATION                    */
-/* ========================================= */
-
-.results-success {
-  background-color: $results-mint;
-  color: $results-green;
-
-  border-radius: 12px;
-
-  text-align: center;
-  padding: 14px;
-  margin-top: 25px;
-
-  font-size: 15px;
-  font-weight: 700;
-}
-
-/* ========================================= */
-/* AUCUN RESULTAT DISPONIBLE                  */
-/* ========================================= */
-
-.results-empty {
-  text-align: center;
-  padding: 35px 10px;
-
-  .results-empty-icon {
-    font-size: 42px;
-    margin-bottom: 15px;
-  }
-
-  h3 {
-    color: $results-ink;
-    font-size: 19px;
-    font-weight: 700;
-    margin-bottom: 12px;
-  }
-
-  p {
-    color: $results-secondary;
-    font-size: 15px;
-    line-height: 1.6;
-  }
-
-  .results-btn {
-    margin-top: 15px;
-  }
-}
-
-/* ========================================= */
-/* ACTIONS : MAP / SHARE                      */
-/* ========================================= */
-
-.results-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 30px;
-}
-
-/* Base commune aux boutons */
-.results-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 15px 20px;
-  border-radius: 14px;
-
-  font-family: "Bricolage Grotesque", sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-
-  text-align: center;
-  text-decoration: none;
-
-  transition: background-color 0.2s ease,
-              color 0.2s ease,
-              opacity 0.2s ease;
-
-  &:hover {
-    text-decoration: none;
-  }
-}
-
-/* Bouton secondaire : View map */
-.results-btn-outline {
-  background-color: transparent;
-  color: $results-ink;
-  border: 2px solid $results-border;
-
-  &:hover {
-    background-color: $results-surface-2;
-    color: $results-ink;
-  }
-}
-
-/* Bouton principal : Share with the group */
-.results-btn-primary {
-  background-color: $results-coral;
-  color: $results-surface;
-  border: 2px solid $results-coral;
-
-  &:hover {
-    background-color: darken($results-coral, 8%);
-    color: $results-surface;
-  }
-}
-
-/* Les boutons prennent la largeur disponible */
-.results-actions .results-btn {
-  flex: 1;
-}
-
-/* ========================================= */
-/* RESPONSIVE MOBILE                          */
-/* ========================================= */
-
-@media (max-width: 480px) {
-
+// Petits téléphones (≤ 360px)
+@media (max-width: 360px) {
   .results-page {
-    padding: 24px 16px;
-  }
+    padding: 16px 16px 0;
 
-  .results-heading {
-    margin-bottom: 32px;
-  }
+    .results-heading h1 {
+      font-size: 34px;
+      padding: 8px 20px 10px;
+    }
 
-  .results-heading h1 {
-    font-size: 32px;
-    padding: 12px 18px;
-  }
+    .results-header h2 { font-size: 26px; }
 
-  .results-card {
-    padding: 20px 16px;
-  }
+    .results-actions {
+      margin-inline: -16px;
+      padding-inline: 16px;
 
-  .results-header h2 {
-    font-size: 32px;
-  }
+      .results-btn-outline { min-width: 0; }
+    }
 
-  .results-actions {
-    gap: 10px;
+    .results-btn {
+      font-size: 14.5px;
+      padding: 0 12px;
+    }
   }
+}
 
-  .results-actions .results-btn {
-    padding: 13px 10px;
-    font-size: 13px;
+// Tablettes / desktop : un peu plus d'air, la barre reste dans le conteneur
+@media (min-width: 768px) {
+  .results-page {
+    padding-top: 32px;
+
+    .results-heading { margin-bottom: 48px; }
+
+    .results-card { padding: 26px 28px 28px; }
+
+    .results-header h2 { font-size: 32px; }
+
+    .results-content { font-size: 15px; }
+
+    .results-actions {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
   }
+}
+
+// Respect des préférences d'accessibilité
+@media (prefers-reduced-motion: reduce) {
+  .results-page .results-btn { transition: none; }
 }
