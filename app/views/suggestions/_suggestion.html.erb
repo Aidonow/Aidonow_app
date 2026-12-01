@@ -1,0 +1,38 @@
+<% my_vote = suggestion.vote_by(current_user) %>
+<% counts = suggestion.vote_counts %>
+<article id="<%= dom_id(suggestion) %>" class="card-ad suggestion-card mb-3">
+  <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %>">
+    <span class="suggestion-emoji"><%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %></span>
+    <% if suggestion.area.present? %>
+      <span class="suggestion-area">📍 <%= suggestion.area %></span>
+    <% end %>
+  </div>
+
+  <h3 class="card-title-sm mt-3"><%= suggestion.name %></h3>
+  <div class="d-flex flex-wrap gap-2 mb-2">
+    <% [suggestion.label, suggestion.price, suggestion.area].compact_blank.each do |tag| %>
+      <span class="chip"><%= tag %></span>
+    <% end %>
+  </div>
+
+  <% if suggestion.reasons.any? %>
+    <ul class="suggestion-reasons">
+      <% suggestion.reasons.each do |reason| %>
+        <li><%= reason %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <div class="vote-buttons">
+    <% { "love" => "👍 Love it", "fine" => "👌 Fine by me", "no" => "❌ No" }.each do |choice, label| %>
+      <%= button_to label, suggestion_votes_path(suggestion), params: { rating: choice },
+                    class: "btn vote-btn vote-#{choice} #{'selected' if my_vote&.choice == choice}",
+                    form_class: "flex-fill", aria: { pressed: my_vote&.choice == choice } %>
+    <% end %>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-center mt-3">
+    <%= link_to "📍 View on Google Maps", suggestion.maps_url, target: "_blank", rel: "noopener", class: "btn btn-ghost btn-sm" %>
+    <span class="caption vote-totals">👍 <%= counts["love"] %> 👌 <%= counts["fine"] %> ❌ <%= counts["no"] %></span>
+  </div>
+</article>

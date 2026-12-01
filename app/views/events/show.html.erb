@@ -30,6 +30,19 @@
                 edit_event_preference_path(@event), class: "btn #{@my_preference ? 'btn-ghost' : 'btn-primary'}" %>
   </div>
 
+  <h2 class="section-title">Vote</h2>
+  <% suggestions_count = @event.suggestions.size %>
+  <div class="card-ad d-flex justify-content-between align-items-center">
+    <span>
+      <% if suggestions_count.zero? %>
+        No suggestions yet
+      <% else %>
+        <strong><%= pluralize(suggestions_count, "suggestion") %></strong> from the AI
+      <% end %>
+    </span>
+    <%= link_to "See the suggestions", event_suggestions_path(@event), class: "btn btn-primary" %>
+  </div>
+
   <% if @organizer %>
     <div class="mt-5 text-center">
       <%= button_to "Delete this trip", event_path(@event), method: :delete, class: "btn-link-danger",

@@ -1,0 +1,11 @@
+<%# Eat / Visit switch with "Your votes: x/y" — re-rendered after each vote %>
+<% totals = event.suggestion_counts %>
+<% mine = event.vote_counts_for(current_user) %>
+<div id="suggestion_tabs" class="vote-tabs">
+  <% { "eat" => "🍽️ Eat", "visit" => "📍 Visit" }.each do |key, label| %>
+    <%= link_to event_suggestions_path(event, kind: key), class: "vote-tab #{'active' if key == kind}" do %>
+      <strong><%= label %> (<%= totals.fetch(key, 0) %>)</strong>
+      <span>Your votes: <%= mine.fetch(key, 0) %>/<%= totals.fetch(key, 0) %></span>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,2 @@
+<%= turbo_stream.replace dom_id(@suggestion), partial: "suggestions/suggestion", locals: { suggestion: @suggestion.reload } %>
+<%= turbo_stream.replace "suggestion_tabs", partial: "suggestions/tabs", locals: { event: @event, kind: @suggestion.kind } %>
