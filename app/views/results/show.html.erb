@@ -1,0 +1,107 @@
+
+<div class="results-page">
+  <div class="results-container">
+
+    <!-- Retour à l'événement -->
+    <div class="results-back">
+      <%= link_to "← Back to trip", event_path(@event) %>
+    </div>
+
+    <!-- Titre principal -->
+    <div class="results-heading">
+      <h1>Plan decided!</h1>
+    </div>
+
+    <!-- Carte principale -->
+    <div class="results-card">
+
+      <!-- Informations du voyage -->
+      <div class="results-header">
+        <p class="results-subtitle">
+          Your group trip is ready!
+        </p>
+
+        <h2>
+          <%= @event.destination.presence || @event.title %>
+        </h2>
+
+        <% if @event.time_from.present? %>
+          <p class="results-dates">
+            <%= @event.time_from.strftime("%A %d %B %Y") %>
+
+            <% if @event.time_to.present? %>
+              —
+              <%= @event.time_to.strftime("%A %d %B %Y") %>
+            <% end %>
+          </p>
+        <% end %>
+      </div>
+
+      <!-- Programme / recommandations finales -->
+      <% if @result.present? %>
+        <div class="results-program">
+
+          <h3>✨ Your final itinerary</h3>
+
+          <div class="results-content">
+            <%= simple_format(@result.content) %>
+          </div>
+
+        </div>
+
+        <div class="results-success">
+          🎉 Your adventure is ready!
+        </div>
+
+      <% else %>
+        <!-- Aucun résultat généré -->
+        <div class="results-empty">
+
+          <div class="results-empty-icon">
+            ⏳
+          </div>
+
+          <h3>Not decided yet!</h3>
+
+          <p>
+            Your group's final itinerary
+            is not available yet.
+          </p>
+
+          <p>
+            Once everyone has voted,
+            your recommendations will
+            appear here.
+          </p>
+
+          <%= link_to "View suggestions",
+                      event_suggestions_path(@event),
+                      class: "results-btn results-btn-primary" %>
+        </div>
+      <% end %>
+
+    </div>
+
+    <!-- Boutons en bas -->
+    <% if @result.present? %>
+      <div class="results-actions">
+
+        <% if @event.destination.present? %>
+          <%= link_to "🗺 View map",
+              "https://www.google.com/maps/search/?api=1&query=#{ERB::Util.url_encode(@event.destination)}",
+              target: "_blank",
+              rel: "noopener noreferrer",
+              class: "results-btn results-btn-outline" %>
+        <% end %>
+
+        <%= mail_to "",
+            "Share with the group",
+            subject: "Our Aidonow trip - #{@event.title}",
+            body: "Here is our final trip plan: #{event_result_url(@event)}",
+            class: "results-btn results-btn-primary" %>
+
+      </div>
+    <% end %>
+
+  </div>
+</div>
