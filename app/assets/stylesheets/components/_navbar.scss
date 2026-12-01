@@ -10,3 +10,30 @@
 .navbar-lewagon .navbar-brand img {
   width: 40px;
 }
+
+.brand-logo {
+  font-family: $brand-font;
+  font-weight: 700;
+  font-size: 28px;
+  letter-spacing: -0.5px;
+  text-decoration: none;
+
+  .brand-ai { color: #FF6E5A; }
+  .brand-donow { color: #000; }
+}
+
+.avatar-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #FF6E5A;
+  color: white;
+  font-weight: 700;
+  font-size: 18px;
+  text-decoration: none;
+
+  &:hover { color: white; }
+}

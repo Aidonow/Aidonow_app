@@ -1,0 +1,29 @@
+<div class="container my-5" style="max-width: 800px;">
+  <p class="text-muted mb-1"><%= @event.category.capitalize %></p>
+  <h1><%= @event.title %></h1>
+  <p class="lead"><%= @event.destination %></p>
+
+  <p>
+    <strong>Departure:</strong> <%= l @event.time_from, format: "%d/%m/%Y %H:%M" %>
+    <% if @event.time_to %>
+      <br><strong>Return:</strong> <%= l @event.time_to, format: "%d/%m/%Y %H:%M" %>
+    <% end %>
+  </p>
+
+  <p class="text-muted">Organized by <%= @event.user.email %></p>
+
+  <div class="my-4">
+    <%= link_to (@my_preference ? "Edit my preferences" : "Share my preferences"),
+                edit_event_preference_path(@event), class: "btn btn-primary" %>
+  </div>
+
+  <h2 class="h5 mt-4">Preferences shared</h2>
+  <p><%= pluralize(@event.preferences.count, "participant") %> shared their preferences.</p>
+
+  <% if @organizer %>
+    <hr>
+    <%= button_to "Delete event", event_path(@event), method: :delete,
+                  class: "btn btn-outline-danger",
+                  form: { data: { turbo_confirm: "Delete this event?" } } %>
+  <% end %>
+</div>

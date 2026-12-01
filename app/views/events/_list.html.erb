@@ -1,0 +1,12 @@
+<% if events.any? %>
+  <div class="list-group mb-3">
+    <% events.each do |event| %>
+      <%= link_to event_path(event), class: "list-group-item list-group-item-action" do %>
+        <strong><%= event.title %></strong> · <%= event.destination %>
+        <span class="text-muted float-end"><%= l event.time_from, format: "%d/%m/%Y %H:%M" %></span>
+      <% end %>
+    <% end %>
+  </div>
+<% else %>
+  <p class="text-muted"><%= empty %></p>
+<% end %>
