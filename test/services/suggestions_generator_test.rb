@@ -1,6 +1,18 @@
 require "test_helper"
 
 class SuggestionsGeneratorTest < ActiveSupport::TestCase
+  class FakePhotoFinder
+    attr_reader :queries
+
+    def initialize(photos) = (@photos = photos; @queries = [])
+    def enabled? = true
+
+    def find(query)
+      @queries << query
+      @photos[query]
+    end
+  end
+
   ANSWER = [
     { kind: "eat", name: "Mezze Lane", emoji: "🧆", label: "Lebanese", price: "£", area: "Bankside",
       reasons: ["🌱 Vegetarian options", "❤️ A favourite cuisine in the group"] },
@@ -24,9 +36,36 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     prompt = SuggestionsGenerator.new(@event, client: @client).prompt
     assert_includes prompt, "Destination: London"
     assert_includes prompt, "Likes: Lebanese | Avoids: Japanese | Interests: Culture | Constraints: Vegetarian"
-    assert_includes prompt, "Budget: £ | Notes: no spicy food"
+    assert_includes prompt, "Budget: £ | Personal note: no spicy food"
     assert_includes prompt, "1 other person has not shared preferences yet"
     assert_no_match(/lea@test\.io|hugo/, prompt)
+  end
+
+  test "prompt summarises interests, the lowest budget and the notes for the group" do
+    @event.preferences.create!(user: @guest, interests: %w[culture nature], budgets: "£££", notes: "long walks")
+    prompt = SuggestionsGenerator.new(@event, client: @client).prompt
+    assert_includes prompt, "Culture (2) → museums"
+    assert_includes prompt, "Nature (1) → parks"
+    assert_includes prompt, "Group budget per meal or visit: £ (cheap"
+    assert_includes prompt, "Hard constraints for every place: Vegetarian"
+    assert_includes prompt, "Cuisines to avoid: Japanese"
+    assert_includes prompt, "2 people wrote a personal note"
+    assert_includes prompt, "Personal note: long walks"
+  end
+
+  test "system prompt tells the AI to follow notes, interests and budget" do
+    assert_match(/Personal notes are wishes/, SuggestionsGenerator::SYSTEM_PROMPT)
+    assert_match(/cover every interest/, SuggestionsGenerator::SYSTEM_PROMPT)
+    assert_match(/Budget: stay within the group budget/, SuggestionsGenerator::SYSTEM_PROMPT)
+  end
+
+  test "adds a photo to each suggestion when the photo finder finds one" do
+    finder = FakePhotoFinder.new("Mezze Lane, Bankside, London" => "https://photos.test/mezze.jpg")
+    SuggestionsGenerator.new(@event, client: @client, photo_finder: finder).call
+
+    assert_equal "https://photos.test/mezze.jpg", @event.suggestions.find_by(name: "Mezze Lane").photo_url
+    assert_nil @event.suggestions.find_by(name: "Tate Modern").photo_url
+    assert_equal ["Mezze Lane, Bankside, London", "Tate Modern, Bankside, London"], finder.queries
   end
 
   test "prompt works when nobody shared preferences" do
@@ -36,7 +75,7 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
 
   test "creates the suggestions returned by the AI and replaces the old ones" do
     old = @event.suggestions.create!(name: "Old place", kind: "eat")
-    old.votes.create!(user: @guest, rating: 2)
+    old.votes.create!(user: @guest, rating: 4)
 
     SuggestionsGenerator.new(@event, client: @client).call
 

@@ -35,38 +35,57 @@ class SuggestionsFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
 
     assert_no_difference "Vote.count" do
-      post suggestion_votes_path(@mezze), params: { rating: "love" }
+      post suggestion_votes_path(@mezze), params: { rating: 5 }
     end
   end
 
-  test "voting twice changes the vote instead of adding one" do
+  test "rating twice changes the stars instead of adding a vote" do
     sign_in @guest
     assert_difference "Vote.count", 1 do
-      post suggestion_votes_path(@mezze), params: { rating: "love" }
+      post suggestion_votes_path(@mezze), params: { rating: 5 }
     end
-    assert_equal "love", @mezze.votes.last.choice
+    assert_equal 5, @mezze.votes.last.rating
 
     assert_no_difference "Vote.count" do
-      post suggestion_votes_path(@mezze), params: { rating: "no" }
+      post suggestion_votes_path(@mezze), params: { rating: 2 }
     end
-    assert_equal "no", @mezze.votes.last.choice
+    assert_equal 2, @mezze.votes.last.rating
 
     follow_redirect!
-    assert_select ".vote-no.selected"
+    assert_select "#suggestion_#{@mezze.id} .star-btn", 5
+    assert_select "#suggestion_#{@mezze.id} .star-btn.filled", 2
     assert_select ".vote-tab.active span", "Your votes: 1/1"
+  end
+
+  test "the card shows the group's average rating" do
+    @mezze.votes.create!(user: @org, rating: 5)
+    @mezze.votes.create!(user: @guest, rating: 4)
+    sign_in @guest
+    get event_suggestions_path(@event)
+    assert_select "#suggestion_#{@mezze.id} .rating-summary", /4\.5.*2 ratings/m
+  end
+
+  test "the card shows the place photo when there is one" do
+    @mezze.update!(photo_url: "https://photos.test/mezze.jpg")
+    sign_in @guest
+    get event_suggestions_path(@event)
+    assert_select "#suggestion_#{@mezze.id} img.suggestion-photo[src='https://photos.test/mezze.jpg']"
+    assert_select "#suggestion_#{@mezze.id} .suggestion-emoji", "🧆"
   end
 
   test "vote via turbo stream replaces the card and the tabs" do
     sign_in @guest
-    post suggestion_votes_path(@mezze), params: { rating: "fine" }, as: :turbo_stream
+    post suggestion_votes_path(@mezze), params: { rating: 3 }, as: :turbo_stream
     assert_response :success
     assert_match "turbo-stream action=\"replace\" target=\"suggestion_#{@mezze.id}\"", response.body
     assert_match "suggestion_tabs", response.body
   end
 
-  test "invalid rating is rejected" do
+  test "ratings outside 1-5 are rejected" do
     sign_in @guest
     assert_no_difference "Vote.count" do
+      post suggestion_votes_path(@mezze), params: { rating: 6 }
+      post suggestion_votes_path(@mezze), params: { rating: 0 }
       post suggestion_votes_path(@mezze), params: { rating: "maybe" }
     end
   end
