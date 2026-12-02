@@ -16,7 +16,7 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     @event.invitations.create!(user: @guest)
     @event.preferences.create!(user: @org, foods: { "lebanese" => "like", "japanese" => "avoid" },
                                interests: %w[culture], constraints: %w[kids],
-                               budgets: "€", notes: "no spicy food")
+                               budgets: "$", notes: "no spicy food")
     @client = FakeOpenAIClient.new(suggestions: ANSWER)
   end
 
@@ -24,17 +24,17 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     prompt = SuggestionsGenerator.new(@event, client: @client).prompt
     assert_includes prompt, "Destination: London"
     assert_includes prompt, "Likes: Lebanese | Avoids: Japanese | Interests: Culture | Constraints: With children"
-    assert_includes prompt, "Budget: € | Personal note: no spicy food"
+    assert_includes prompt, "Budget: $ | Personal note: no spicy food"
     assert_includes prompt, "1 other person has not shared preferences yet"
     assert_no_match(/lea@test\.io|hugo/, prompt)
   end
 
   test "prompt summarises interests, the lowest budget and the notes for the group" do
-    @event.preferences.create!(user: @guest, interests: %w[culture nature], budgets: "€€€", notes: "long walks")
+    @event.preferences.create!(user: @guest, interests: %w[culture nature], budgets: "$$$", notes: "long walks")
     prompt = SuggestionsGenerator.new(@event, client: @client).prompt
     assert_includes prompt, "Culture (2) → museums"
     assert_includes prompt, "Nature (1) → parks"
-    assert_includes prompt, "Group budget per meal or visit: € (cheap"
+    assert_includes prompt, "Group budget per meal or visit: $ (cheap"
     assert_includes prompt, "Hard constraints for every place: With children"
     assert_includes prompt, "Foods to avoid: Japanese"
     assert_includes prompt, "2 people wrote a personal note"
@@ -64,7 +64,7 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     assert_includes prompt, "- Friday 5 March: dinner\n"
     assert_includes prompt, "- Saturday 6 March: morning visit, lunch, afternoon visit, dinner\n"
     assert_includes prompt, "- Sunday 7 March: morning visit, lunch, afternoon visit\n"
-    assert_includes prompt, "Suggest exactly 8 restaurants (kind \"eat\") and 8 places to visit (kind \"visit\")"
+    assert_includes prompt, "Suggest 8 restaurants (kind \"eat\") and 8 places to visit (kind \"visit\")"
   end
 
   test "a full day gets 4 restaurants and 4 visits" do
@@ -81,6 +81,23 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     generator = generator_for("2027-03-06 15:00", "2027-03-06 16:00")
     assert_includes generator.prompt, "- Saturday 6 March: afternoon visit\n"
     assert_equal [0, 2], [generator.count_for("eat"), generator.count_for("visit")]
+  end
+
+  test "a hangout gets 5 restaurants and 5 places by default, with its time instead of slots" do
+    @event.update!(category: "hangout")
+    generator = generator_for("2027-03-06 15:00", "2027-03-06 18:30")
+    prompt = generator.prompt
+    assert_equal [5, 5], [generator.count_for("eat"), generator.count_for("visit")]
+    assert_includes prompt, "Hangout time: Saturday 6 March, from 15:00 to 18:30"
+    assert_includes prompt, "Suggest 5 restaurants (kind \"eat\") and 5 places to visit (kind \"visit\")"
+    assert_includes prompt, "unless a personal note asks for another number"
+    assert_not_includes prompt, "Time slots to fill"
+  end
+
+  test "system prompt lets a personal note change the number of suggestions" do
+    assert_match(/A personal note may ask for a different number/, SuggestionsGenerator::SYSTEM_PROMPT)
+    assert_match(/use the largest/, SuggestionsGenerator::SYSTEM_PROMPT)
+    assert_match(/more than #{SuggestionsGenerator::MAX_PER_KIND} of each kind/, SuggestionsGenerator::SYSTEM_PROMPT)
   end
 
   test "prompt works when nobody shared preferences" do

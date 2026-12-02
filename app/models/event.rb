@@ -10,6 +10,7 @@ class Event < ApplicationRecord
   has_secure_token :invitation_link
 
   before_validation :default_title
+  after_update_commit :refresh_pages
 
   validates :title, :destination, :category, :time_from, presence: true
   validates :category, inclusion: { in: CATEGORIES }
@@ -127,10 +128,18 @@ class Event < ApplicationRecord
   # Opens the vote for `hours` hours and asks the AI for suggestions if there are none
   def launch_vote!(hours)
     update!(vote_deadline: hours.hours.from_now)
+    VoteDeadlineJob.set(wait_until: vote_deadline).perform_later(self)
     return if generating_suggestions? || suggestions.exists?
 
     update_column(:suggestions_status, "generating")
+    refresh_pages # update_column skips the callbacks
     GenerateSuggestionsJob.perform_later(self)
+  end
+
+  # Live updates: every open page of this event (event, suggestions, result) refreshes itself.
+  # Pages subscribe with `turbo_stream_from event`; Turbo morphs only what changed.
+  def refresh_pages
+    broadcast_refresh_to(self)
   end
 
   # An event with no date yet counts as upcoming (still being planned)

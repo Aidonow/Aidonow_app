@@ -13,8 +13,9 @@ class EventPolicy < ApplicationPolicy
     true
   end
 
+  # The trip is locked once the vote is launched: the AI has planned around it
   def update?
-    record.organizer?(user)
+    record.organizer?(user) && !record.vote_launched?
   end
 
   def destroy?

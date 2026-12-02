@@ -1,5 +1,5 @@
 <%# locals: event, invitations %>
-<h2 class="section-title">Who's coming?</h2>
+<h2 class="section-title">Group members</h2>
 <% messages = event.preferences.where.not(message: [nil, ""]).pluck(:user_id, :message).to_h %>
 <% shared_ids = event.preferences.pluck(:user_id) %>
 <% voted_ids = event.voted_user_ids %>
@@ -53,7 +53,9 @@
   <%= pluralize(event.members.size, "person", plural: "people") %> on this trip
 </p>
 
-<% if policy(Invitation.new(event: event)).create? %>
+<% if event.organizer?(current_user) && event.vote_launched? %>
+  <p class="caption text-center mt-3">🔒 Invitations are closed once the vote is launched.</p>
+<% elsif policy(Invitation.new(event: event)).create? %>
   <h3 class="section-title" style="font-size: 16px;">Share the invite link</h3>
   <div class="invite-link" data-controller="clipboard">
     <span aria-hidden="true">🔗</span>
@@ -63,8 +65,10 @@
   </div>
 
   <h3 class="section-title" style="font-size: 16px;">Invite a friend</h3>
-  <%= form_with url: event_invitations_path(event), scope: :invitation,
-                data: { controller: "friend-search", friend_search_url_value: suggestions_event_invitations_path(event) } do |f| %>
+  <%# turbo-permanent: a live refresh doesn't wipe what you're typing %>
+  <%= form_with url: event_invitations_path(event), scope: :invitation, id: "invite_friend_form",
+                data: { turbo_permanent: true, controller: "friend-search",
+                        friend_search_url_value: suggestions_event_invitations_path(event) } do |f| %>
     <div class="d-flex gap-2 position-relative">
       <%= f.hidden_field :user_id, data: { friend_search_target: "userId" } %>
       <%= f.text_field :query, placeholder: "Type a name or an email", required: true, autocomplete: "off",

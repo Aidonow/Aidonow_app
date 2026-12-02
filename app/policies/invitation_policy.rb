@@ -6,9 +6,9 @@ class InvitationPolicy < ApplicationPolicy
     end
   end
 
-  # Only the organizer invites people
+  # Only the organizer invites people — until the vote is launched: the AI has planned for the group
   def create?
-    record.event.organizer?(user)
+    record.event.organizer?(user) && !record.event.vote_launched?
   end
 
   # Only the organizer removes someone from the trip
@@ -16,9 +16,12 @@ class InvitationPolicy < ApplicationPolicy
     record.event.organizer?(user)
   end
 
-  # Anyone holding the link can join, except the organizer
+  # Anyone holding the link can join, except the organizer.
+  # Once the vote is launched, only people already on the trip get through (to the trip page).
   def join?
-    !record.event.organizer?(user)
+    return false if record.event.organizer?(user)
+
+    !record.event.vote_launched? || (record.persisted? && !record.declined?)
   end
 
   # Only the invited user answers (accept / decline)

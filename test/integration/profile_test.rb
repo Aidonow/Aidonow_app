@@ -23,7 +23,7 @@ class ProfileTest < ActionDispatch::IntegrationTest
   test "saving the profile stores a preference without event" do
     sign_in @lea
     patch profile_path, params: { preference: {
-      constraints: ["", "kids"], budgets: "€€", interests: ["", "nature"],
+      constraints: ["", "kids"], budgets: "$$", interests: ["", "nature"],
       foods: { "japanese" => "like", "korean" => "avoid" }
     } }
     assert_redirected_to root_path
@@ -48,12 +48,12 @@ class ProfileTest < ActionDispatch::IntegrationTest
 
   test "invalid budget re-renders" do
     sign_in @lea
-    patch profile_path, params: { preference: { budgets: "€€€€" } }
+    patch profile_path, params: { preference: { budgets: "$$$$" } }
     assert_response :unprocessable_entity
   end
 
   test "a new trip preference is pre-filled from the profile, then independent" do
-    @lea.preferences.create!(event: nil, constraints: %w[dog], budgets: "€", interests: %w[culture])
+    @lea.preferences.create!(event: nil, constraints: %w[dog], budgets: "$", interests: %w[culture])
     sign_in @lea
 
     get edit_event_preference_path(@event)
@@ -61,7 +61,7 @@ class ProfileTest < ActionDispatch::IntegrationTest
     assert_select "#interest_culture[checked]"
     assert_select "a[href=?]", profile_path, text: "your profile"
 
-    patch event_preference_path(@event), params: { preference: { constraints: [""], budgets: "€€€" } }
+    patch event_preference_path(@event), params: { preference: { constraints: [""], budgets: "$$$" } }
     assert_equal [], @event.preferences.find_by(user: @lea).constraints
     assert_equal %w[dog], @lea.reload.profile.constraints, "editing the trip doesn't touch the profile"
   end

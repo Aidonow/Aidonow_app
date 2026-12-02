@@ -13,6 +13,9 @@
   summary << (days_count > 1 ? "#{pluralize(days_count, 'day')}, #{pluralize(days_count - 1, 'night')}" : "Day trip")
 %>
 
+<%# Live updates: this page refreshes itself when the event changes (Event#refresh_pages) %>
+<%= turbo_stream_from @event %>
+
 <div class="results-page">
   <div class="results-container">
 

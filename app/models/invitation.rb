@@ -1,4 +1,6 @@
 class Invitation < ApplicationRecord
+  include RefreshesEventPages
+
   STATUSES = %w[pending accepted declined].freeze
 
   belongs_to :event

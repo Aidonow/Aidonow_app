@@ -40,7 +40,7 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     sign_in @org
     get event_path(@event)
     body = response.body
-    assert body.index("vote-tracker") < body.index("Who's coming?")
+    assert body.index("vote-tracker") < body.index("Group members")
     assert_no_match "profiles shared", body
   end
 
@@ -80,7 +80,7 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
 
   test "while the AI works, one line types what it does, with totals only" do
     @event.preferences.find_by(user: @org).update!(foods: { "lebanese" => "like", "japanese" => "avoid" },
-                                                   interests: %w[culture], budgets: "€", notes: "no spicy food")
+                                                   interests: %w[culture], budgets: "$", notes: "no spicy food")
     @event.preferences.create!(user: @guest, interests: %w[nature], notes: "long walks")
     @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "generating")
     sign_in @guest

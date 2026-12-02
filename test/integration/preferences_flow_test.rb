@@ -22,7 +22,7 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
       interests: ["", "nature", "terrace", "hacking"],
       constraints: ["", "dog"],
       foods: { "japanese" => "avoid", "italian" => "like", "british" => "", "pizza" => "like" },
-      budgets: "€€", notes: "Long walks please", message: "Arriving Saturday 10:30"
+      budgets: "$$", notes: "Long walks please", message: "Arriving Saturday 10:30"
     } }
     assert_redirected_to event_path(@event)
 
@@ -45,7 +45,7 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
 
   test "invalid budget re-renders the form" do
     sign_in @org
-    patch event_preference_path(@event), params: { preference: { budgets: "€€€€" } }
+    patch event_preference_path(@event), params: { preference: { budgets: "$$$$" } }
     assert_response :unprocessable_entity
   end
 

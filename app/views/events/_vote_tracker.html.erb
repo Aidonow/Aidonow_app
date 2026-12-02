@@ -1,6 +1,6 @@
 <%# locals: event — delivery-style tracker from shared profiles to the vote results %>
-<%# Refreshes this page when the AI has finished (GenerateSuggestionsJob) %>
-<%= turbo_stream_from event, :suggestions %>
+<%# Live updates: this page refreshes itself when the event changes (Event#refresh_pages) %>
+<%= turbo_stream_from event %>
 <% step = vote_step(event) %>
 
 <div class="card-ad vote-tracker mb-2">

@@ -5,13 +5,13 @@ class PreferencePolicy < ApplicationPolicy
     end
   end
 
-  # A participant edits only their own preference
+  # A participant edits only their own preference, and can withdraw it then share again —
+  # until the vote is launched: the AI has already used the profiles
   def update?
-    record.user == user && record.event.participant?(user)
+    record.user == user && record.event.participant?(user) && !record.event.vote_launched?
   end
 
-  # ...and can withdraw it, then share again — until the vote is launched
   def destroy?
-    update? && !record.event.vote_launched?
+    update?
   end
 end

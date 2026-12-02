@@ -48,11 +48,16 @@ class InvitationsController < ApplicationController
     @event = Event.find_by!(invitation_link: params[:token])
     @invitation = @event.invitations.find_or_initialize_by(user: current_user)
     authorize @invitation, :join?
+    return redirect_to @event if @event.vote_launched? # already on the trip, profiles are locked
 
     @invitation.update!(status: "pending") if @invitation.new_record? || @invitation.declined?
     redirect_to edit_event_preference_path(@event)
   rescue Pundit::NotAuthorizedError
-    redirect_to @event # the organizer opened their own link
+    if @event.organizer?(current_user)
+      redirect_to @event # the organizer opened their own link
+    else
+      redirect_to root_path, alert: "The vote has already started for this trip: it no longer accepts new members."
+    end
   end
 
   # PATCH /invitations/:id  (invitee accepts or declines)
