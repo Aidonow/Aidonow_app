@@ -1,0 +1,45 @@
+<%# locals: (item:, number: nil, time: nil, slot: nil) %>
+<%# item : un Step ou un Ranked de ResultPlanBuilder (suggestion, tied, average, voters) %>
+<% suggestion = item.suggestion %>
+<div class="results-step">
+  <% if time %>
+    <time class="results-step-time" datetime="<%= time.iso8601 %>" title="Suggested time">
+      <%= time.strftime("%H:%M") %>
+    </time>
+  <% end %>
+
+  <span class="results-step-icon results-step-icon-<%= suggestion.id % 6 %>" aria-hidden="true">
+    <%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %>
+  </span>
+
+  <div class="results-step-body">
+    <div class="results-step-title">
+      <% if number %>
+        <span class="results-step-num"><%= number %></span>
+      <% end %>
+      <%= link_to suggestion.name, suggestion.maps_url, target: "_blank",
+                  rel: "noopener noreferrer", class: "results-step-name" %>
+      <% if item.tied %>
+        <span class="results-step-tie" title="Same score as another place">Tie</span>
+      <% end %>
+    </div>
+
+    <% details = [suggestion.label, suggestion.price, suggestion.area].compact_blank.join(", ") %>
+    <% meta = [slot && slot[:label], details.presence].compact %>
+    <% if meta.any? %>
+      <p class="results-step-meta"><%= meta.size == 2 ? "#{meta[0]}: #{meta[1]}" : meta.first %></p>
+    <% end %>
+
+    <% if suggestion.reasons.any? %>
+      <ul class="results-step-desc">
+        <% suggestion.reasons.each do |reason| %>
+          <li><%= reason %></li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <p class="results-step-score">
+      ★ <strong><%= item.average.round(1) %></strong>/5 · <%= pluralize(item.voters, "voter") %>
+    </p>
+  </div>
+</div>
