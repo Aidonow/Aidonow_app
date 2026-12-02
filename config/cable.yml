@@ -1,13 +1,15 @@
-# Async adapter only works within the same process, so for manually triggering cable updates from a console,
-# and seeing results in the browser, you must do so from the web console (running inside the dev process),
-# not a terminal started via bin/rails console! Add "console" to any action or any ERB template view
-# to make the web console appear.
+# Live updates (Turbo refreshes) go through the database with solid_cable:
+# a message sent by any process (web dyno, job worker, console) reaches every open page.
+# The table lives in the main database (db/migrate/..._create_solid_cable_messages.rb), no connects_to.
 development:
-  adapter: async
+  adapter: solid_cable
+  polling_interval: 0.1.seconds
+  message_retention: 1.day
 
 test:
   adapter: test
 
 production:
-  # Jobs run inside the web dyno (:async), so the in-process adapter is enough
-  adapter: async
+  adapter: solid_cable
+  polling_interval: 0.1.seconds
+  message_retention: 1.day

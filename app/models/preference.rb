@@ -1,7 +1,9 @@
 class Preference < ApplicationRecord
+  include RefreshesEventPages
+
   CONSTRAINTS = { "dog" => "🐶 Bringing my dog", "wheelchair" => "♿ Wheelchair access",
                   "kids" => "🧒 With children" }.freeze
-  BUDGETS = %w[$ $$ $$].freeze
+  BUDGETS = %w[$ $$ $$$].freeze
   # Food chips: first the type of food, then cuisines of the world
   FOOD_TYPES = { "fastfood" => "🍔 Fast food", "vegetarian" => "🌱 Vegetarian", "traditional" => "🍲 Traditional", "Halal"=> "🕌 Halal", "vegan" => "🥗 Vegan", "pizzeria" => "🍕 Pizzeria","kebab" => "🥙 Kebab", "tapas" => "🍤 Tapas","bbq" => "🍖 BBQ",
                  "steakhouse" => "🥩 Steakhouse", "seafood" => "🦞 Seafood", "streetfood" => "🌯 Street food" }.freeze

@@ -1,5 +1,5 @@
-<%# Refreshes this page when the AI has finished (GenerateSuggestionsJob) %>
-<%= turbo_stream_from @event, :suggestions %>
+<%# Live updates: this page refreshes itself when the event changes (Event#refresh_pages) %>
+<%= turbo_stream_from @event %>
 
 <div class="container page">
   <%= link_to "← #{@event.title}", event_path(@event), class: "caption d-inline-block mb-2" %>

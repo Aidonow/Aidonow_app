@@ -27,14 +27,14 @@ class UsernameTest < ActionDispatch::IntegrationTest
     get profile_path
     assert_select "input[name='username'][value='Lea']"
 
-    patch profile_path, params: { username: "Léa D.", preference: { budgets: "€€" } }
+    patch profile_path, params: { username: "Léa D.", preference: { budgets: "$$" } }
     assert_redirected_to root_path
     assert_equal "Léa D.", lea.reload.username
 
-    patch profile_path, params: { username: "", preference: { budgets: "€" } }
+    patch profile_path, params: { username: "", preference: { budgets: "$" } }
     assert_response :unprocessable_entity
     assert_equal "Léa D.", lea.reload.username
-    assert_equal "€€", lea.profile.budgets, "nothing is saved when the name is invalid"
+    assert_equal "$$", lea.profile.budgets, "nothing is saved when the name is invalid"
   end
 
   test "invite search finds a companion by name or by email" do

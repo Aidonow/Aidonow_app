@@ -37,4 +37,32 @@ class EditTripTest < ActionDispatch::IntegrationTest
     patch event_path(@event), params: { event: { destination: "Paris" } }
     assert_equal "London", @event.reload.destination
   end
+
+  test "once the vote is launched, the trip is locked" do
+    @event.update_columns(vote_deadline: 12.hours.from_now)
+    sign_in @org
+    get event_path(@event)
+    assert_select "a[href=?]", edit_event_path(@event), 0
+    assert_select ".btn-icon i.fa-lock"
+
+    get edit_event_path(@event)
+    assert_response :redirect
+    patch event_path(@event), params: { event: { destination: "Paris" } }
+    assert_equal "London", @event.reload.destination
+  end
+
+  test "once the vote is launched, profiles are locked too" do
+    @event.preferences.create!(user: @guest, notes: "long walks")
+    @event.update_columns(vote_deadline: 12.hours.from_now)
+    sign_in @guest
+    get event_path(@event)
+    assert_select ".caption", "🔒 Locked"
+
+    get edit_event_preference_path(@event)
+    assert_response :redirect
+    patch event_preference_path(@event), params: { preference: { notes: "museums" } }
+    assert_equal "long walks", @event.preferences.find_by(user: @guest).notes
+    delete event_preference_path(@event)
+    assert @event.preferences.exists?(user: @guest)
+  end
 end

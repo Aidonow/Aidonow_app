@@ -54,6 +54,6 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     post events_path, params: { event: { destination: "Paris", category: "hangout", time_from: 2.days.from_now } }
     assert_equal "Paris", Event.order(:id).last.title
     follow_redirect!
-    assert_select ".section-title", "Who's coming?"
+    assert_select ".section-title", "Group members"
   end
 end

@@ -56,4 +56,36 @@ class InviteLinkTest < ActionDispatch::IntegrationTest
     get join_path("nope")
     assert_response :not_found
   end
+
+  test "once the vote is launched, the link no longer accepts new members" do
+    @event.update_columns(vote_deadline: 12.hours.from_now)
+    sign_in @friend
+    get @link
+    assert_redirected_to root_path
+    assert_match(/no longer accepts new members/, flash[:alert])
+    assert_not @event.invitations.exists?(user: @friend)
+  end
+
+  test "once the vote is launched, someone already on the trip lands on the trip page" do
+    @event.invitations.create!(user: @friend, status: "accepted")
+    @event.update_columns(vote_deadline: 12.hours.from_now)
+    sign_in @friend
+    get @link
+    assert_redirected_to event_path(@event)
+  end
+
+  test "once the vote is launched, the organizer can no longer invite" do
+    @event.update_columns(vote_deadline: 12.hours.from_now)
+    sign_in @org
+    get event_path(@event)
+    assert_select "[data-controller=clipboard]", 0
+    assert_select "#invite_friend_form", 0
+    assert_select "p.caption", /Invitations are closed once the vote is launched/
+
+    @org.events.create!(destination: "Paris", category: "trip", time_from: 1.day.ago)
+         .invitations.create!(user: @friend, status: "accepted") # a travel companion
+    assert_no_difference "Invitation.count" do
+      post event_invitations_path(@event), params: { invitation: { user_id: @friend.id, query: "Karim" } }
+    end
+  end
 end

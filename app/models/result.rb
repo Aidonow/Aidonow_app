@@ -1,4 +1,6 @@
 class Result < ApplicationRecord
+  include RefreshesEventPages
+
   belongs_to :event
 
   validates :content, presence: true

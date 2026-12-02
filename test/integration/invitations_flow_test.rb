@@ -37,7 +37,7 @@ class InvitationsFlowTest < ActionDispatch::IntegrationTest
 
     get event_path(@event)
     assert_response :success
-    assert_select "a", text: "Join & share my profile"
+    assert_select "a", text: "Join"
     assert_select "input[name='invitation[query]']", count: 0
 
     patch invitation_path(invitation), params: { invitation: { status: "accepted" } }

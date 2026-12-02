@@ -8,7 +8,9 @@ class SuggestionsGenerator
 
   # Change the model without touching the code: OPENAI_MODEL=gpt-4.1-mini in .env
   MODEL = ENV.fetch("OPENAI_MODEL", "gpt-5")
-  PER_SLOT = 2 # options per time slot: each one becomes a card to rate
+  PER_SLOT = 2 # trip: options per time slot, each one becomes a card to rate
+  HANGOUT_PER_KIND = 5 # hangout: 5 restaurants + 5 places to visit by default
+  MAX_PER_KIND = 20 # a personal note can ask for another number, up to this
 
   # The slots of a day. A slot counts when the event covers its start hour.
   SLOTS = [
@@ -51,7 +53,7 @@ class SuggestionsGenerator
     "shopping"  => "markets, shopping streets, independent shops"
   }.freeze
 
-  # Budget chips (€, €€, €€€) are relative price levels, whatever the local currency
+  # Budget chips ($, $$, $$$) are relative price levels, whatever the local currency
   BUDGET_HINTS = [
     "cheap — street food, cafés, casual places; free or low-cost visits",
     "mid-range — no fine dining",
@@ -79,8 +81,16 @@ class SuggestionsGenerator
        giving more places to the interests shared by more people. Foodie and Terrace also apply to restaurants.
     5. Liked foods: prefer the cuisines and types of food liked by several people, and vary them.
        If someone likes Vegetarian, every restaurant must have good vegetarian dishes.
+    How many suggestions:
+    - By default, give exactly the numbers asked at the end of the message.
+    - A personal note may ask for a different number of suggestions ("only 3 restaurants", "10 places to visit").
+      Then follow the note for that kind. If several notes ask for different numbers, use the largest.
+      Never fewer than 1 nor more than #{MAX_PER_KIND} of each kind.
+
     Time slots:
-    - The message lists the trip's time slots day by day. Give #{PER_SLOT} options for each slot.
+    - For a trip, the message lists the time slots day by day. Give #{PER_SLOT} options for each slot
+      (if a note changed the number, spread the suggestions over the slots).
+    - For a hangout, the message gives its time: pick places that suit that moment of the day.
     - Pick places that suit their moment: a lunch spot for lunch, a dinner place for dinner,
       places open in the morning for a morning visit, in the afternoon for an afternoon visit.
     - List the suggestions in the order of the schedule.
@@ -164,8 +174,15 @@ class SuggestionsGenerator
     end
   end
 
-  # How many suggestions of this kind ("eat" or "visit") the AI must return
+  def hangout?
+    @event.category == "hangout"
+  end
+
+  # How many suggestions of this kind ("eat" or "visit") the AI gives by default
+  # (a personal note can ask for another number, see SYSTEM_PROMPT)
   def count_for(kind)
+    return HANGOUT_PER_KIND if hangout?
+
     schedule.sum { |_, slots| slots.count { |slot| slot[:kind] == kind } } * PER_SLOT
   end
 
@@ -183,10 +200,10 @@ class SuggestionsGenerator
       Preferences shared for this trip, person by person:
       #{preferences_text}
 
-      Time slots to fill (#{PER_SLOT} options for each slot):
-      #{schedule_text}
+      #{timing_text}
 
-      Suggest exactly #{count_for('eat')} restaurants (kind "eat") and #{count_for('visit')} places to visit (kind "visit").
+      Suggest #{count_for('eat')} restaurants (kind "eat") and #{count_for('visit')} places to visit (kind "visit"),
+      unless a personal note asks for another number.
     PROMPT
   end
 
@@ -282,10 +299,23 @@ class SuggestionsGenerator
     day.in_time_zone.change(hour: slot[:hour])
   end
 
-  def schedule_text
-    schedule.map do |day, slots|
+  # Trip: the slots day by day. Hangout: just its time, the AI picks places for that moment.
+  def timing_text
+    return "Hangout time: #{hangout_time}" if hangout?
+
+    lines = schedule.map do |day, slots|
       "- #{day.strftime('%A %-d %B')}: #{slots.map { |slot| slot[:name] }.join(', ')}"
-    end.join("\n")
+    end
+    "Time slots to fill (#{PER_SLOT} options for each slot):\n#{lines.join("\n")}"
+  end
+
+  def hangout_time
+    from = @event.time_from
+    to = @event.time_to
+    text = "#{from.strftime('%A %-d %B')}, from #{from.strftime('%H:%M')}"
+    return text unless to
+
+    to.to_date == from.to_date ? "#{text} to #{to.strftime('%H:%M')}" : "#{text} to #{to.strftime('%A %-d %B, %H:%M')}"
   end
 
   def trip_dates
