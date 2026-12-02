@@ -4,9 +4,9 @@ class SuggestionsFlowTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @org = User.create!(email: "lea@test.io", password: "secret123")
-    @guest = User.create!(email: "hugo@test.io", password: "secret123")
-    @outsider = User.create!(email: "max@test.io", password: "secret123")
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @guest = User.create!(username: "Hugo", email: "hugo@test.io", password: "secret123")
+    @outsider = User.create!(username: "Max", email: "max@test.io", password: "secret123")
     @event = @org.events.create!(destination: "London", category: "trip",
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.invitations.create!(user: @guest)
@@ -88,8 +88,8 @@ class SuggestionsGenerationTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   setup do
-    @org = User.create!(email: "lea@test.io", password: "secret123")
-    @guest = User.create!(email: "hugo@test.io", password: "secret123")
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @guest = User.create!(username: "Hugo", email: "hugo@test.io", password: "secret123")
     @event = @org.events.create!(destination: "London", category: "trip",
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.invitations.create!(user: @guest)
@@ -102,10 +102,10 @@ class SuggestionsGenerationTest < ActionDispatch::IntegrationTest
 
   teardown { SuggestionsGenerator.client_builder = @previous_builder }
 
-  test "organizer asks the AI, the job creates the suggestions" do
+  test "the job creates the suggestions; no Ask the AI button on the page" do
     sign_in @org
     get event_suggestions_path(@event)
-    assert_select "button", "✨ Get suggestions from the AI"
+    assert_select "button", { text: /Ask the AI|Get suggestions/, count: 0 }
 
     perform_enqueued_jobs do
       post event_suggestions_path(@event)
@@ -115,7 +115,7 @@ class SuggestionsGenerationTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select ".suggestion-card h3", "Mezze Lane"
-    assert_select "button", "✨ Ask the AI again"
+    assert_select "button", { text: /Ask the AI/, count: 0 }
   end
 
   test "while the AI works, the page says so" do

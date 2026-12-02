@@ -23,35 +23,9 @@
     <p class="page-subtitle"><%= @event.destination %>, <%= trip_dates(@event) %></p>
   <% end %>
 
+  <%= render "events/vote_tracker", event: @event %>
+
   <%= render "invitations/invitations", event: @event, invitations: @invitations %>
-
-  <h2 class="section-title">Profiles</h2>
- 
-  <div class="card-ad d-flex justify-content-between align-items-center">
-    <span>
-      <strong><%= @event.preferences.count %> of <%= @event.members.size %></strong> profiles shared
-      <% if @my_preference %><br><span class="status-ok" style="font-size: 13px;">✓ Yours is shared</span><% end %>
-    </span>
-    <% if @my_preference %>
-      <%= button_to "Cancel", event_preference_path(@event), method: :delete, class: "btn btn-ghost",
-                    form: { data: { turbo_confirm: "Stop sharing your profile for this trip?" } } %>
-    <% else %>
-      <%= link_to "Share my profile", edit_event_preference_path(@event), class: "btn btn-primary" %>
-    <% end %>
-  </div>
-
-  <h2 class="section-title">Vote</h2>
-  <% suggestions_count = @event.suggestions.size %>
-  <div class="card-ad d-flex justify-content-between align-items-center">
-    <span>
-      <% if suggestions_count.zero? %>
-        No suggestions yet
-      <% else %>
-        <strong><%= pluralize(suggestions_count, "suggestion") %></strong> from the AI
-      <% end %>
-    </span>
-    <%= link_to "See the suggestions", event_suggestions_path(@event), class: "btn btn-primary" %>
-  </div>
 
   <% if @organizer %>
     <div class="mt-5 text-center">

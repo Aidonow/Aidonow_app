@@ -5,6 +5,10 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
   resources :events, only: [:show, :new, :create, :edit, :update, :destroy] do
+    member do
+      patch :launch_vote  # organizer opens the vote with a deadline
+      patch :submit_votes # a member locks their votes
+    end
     resources :invitations, only: [:create] do
       collection { get :suggestions } # name autocomplete for the organizer
     end

@@ -20,4 +20,15 @@ class EventPolicy < ApplicationPolicy
   def destroy?
     record.organizer?(user)
   end
+
+  # A member submits their votes once they have rated every suggestion
+  def submit_votes?
+    record.vote_open? && record.preferences.exists?(user: user) &&
+      !record.voted?(user) && record.rated_everything?(user)
+  end
+
+  # The organizer launches the vote once everyone has shared a profile
+  def launch_vote?
+    record.organizer?(user) && !record.vote_launched? && record.all_profiles_shared?
+  end
 end

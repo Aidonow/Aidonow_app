@@ -11,6 +11,14 @@
   <%= simple_form_for @profile, url: profile_path, method: :patch, html: { id: "profile-form" } do |f| %>
     <%= f.error_notification %>
 
+    <h2 class="field-title">Name</h2>
+    <%= text_field_tag :username, current_user.username, required: true, maxlength: 30,
+                       class: "form-control #{'is-invalid' if current_user.errors[:username].any?}",
+                       autocomplete: "nickname", aria: { label: "Name" } %>
+    <% current_user.errors.full_messages_for(:username).each do |msg| %>
+      <div class="invalid-feedback d-block"><%= msg %></div>
+    <% end %>
+
     <%= render "preferences/fields/all", f: f, preference: @profile, constraints_title: "My constraints" %>
   <% end %>
 </div>

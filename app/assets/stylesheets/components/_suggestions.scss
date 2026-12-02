@@ -90,6 +90,17 @@
 .star-rating form:hover ~ form .star-btn { color: #F5B301; }
 .star-rating form:hover .star-btn { transform: scale(1.12); }
 
+// Votes submitted or vote closed: stars stay as they are
+.star-rating-locked {
+  .star-btn { cursor: default; transform: none !important; }
+  &:hover .star-btn:not(.filled),
+  form:hover .star-btn:not(.filled),
+  form:hover ~ form .star-btn:not(.filled) { color: $line; }
+  &:hover .star-btn.filled,
+  form:hover .star-btn.filled,
+  form:hover ~ form .star-btn.filled { color: #F5B301; }
+}
+
 .rating-summary strong { color: $ink; }
 
 // AI generation status

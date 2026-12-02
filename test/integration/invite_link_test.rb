@@ -4,8 +4,8 @@ class InviteLinkTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @org = User.create!(email: "lea@test.io", password: "secret123")
-    @friend = User.create!(email: "karim@test.io", password: "secret123")
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @friend = User.create!(username: "Karim", email: "karim@test.io", password: "secret123")
     @event = @org.events.create!(destination: "London", category: "trip",
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @link = join_path(@event.join_token)

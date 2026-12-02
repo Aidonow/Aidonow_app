@@ -11,11 +11,20 @@ class User < ApplicationRecord
   has_one :profile, -> { where(event_id: nil) }, class_name: "Preference"
   has_many :votes, dependent: :destroy
 
-  # No name column yet: a user's name is the part of their email before the @
-  scope :name_starts_with, ->(query) { where("users.email ILIKE ?", "#{sanitize_sql_like(query.to_s.strip.downcase)}%") }
+  validates :username, presence: true, length: { maximum: 30 }
+  before_validation { self.username = username.to_s.strip }
 
+  # Invite autocomplete: matches the start of the name or of the email
+  scope :name_starts_with, ->(query) {
+    q = "#{sanitize_sql_like(query.to_s.strip.downcase)}%"
+    where("users.username ILIKE :q OR users.email ILIKE :q", q: q)
+  }
+
+  # "Hugo" finds the user named Hugo (or, failing that, hugo@...)
   def self.find_by_name(name)
-    where("users.email ILIKE ?", "#{sanitize_sql_like(name.to_s.strip.downcase)}@%").first
+    name = name.to_s.strip
+    where("users.username ILIKE ?", sanitize_sql_like(name)).first ||
+      where("users.email ILIKE ?", "#{sanitize_sql_like(name.downcase)}@%").first
   end
 
   # People you've shared a trip with: anyone who organized or accepted a trip

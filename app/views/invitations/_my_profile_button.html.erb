@@ -1,0 +1,10 @@
+<%# locals: event, shared %>
+<%# Shown on your own row in "Who's coming?": share or withdraw your profile %>
+<% if shared && event.vote_launched? %>
+  <%# Profiles are locked once the vote is launched %>
+<% elsif shared %>
+  <%= button_to "Cancel", event_preference_path(event), method: :delete, class: "btn-link-ink",
+                form: { data: { turbo_confirm: "Stop sharing your profile for this trip?" } } %>
+<% else %>
+  <%= link_to "Share my profile", edit_event_preference_path(event), class: "btn btn-primary btn-sm text-nowrap" %>
+<% end %>

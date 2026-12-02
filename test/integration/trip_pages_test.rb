@@ -4,8 +4,8 @@ class TripPagesTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @org = User.create!(email: "lea@test.io", password: "secret123")
-    @guest = User.create!(email: "hugo@test.io", password: "secret123")
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @guest = User.create!(username: "Hugo", email: "hugo@test.io", password: "secret123")
     @upcoming = @org.events.create!(destination: "London", category: "trip",
                                     time_from: 3.days.from_now.change(hour: 10), time_to: 4.days.from_now.change(hour: 18))
     @past = @org.events.create!(destination: "Lisbon", category: "trip",

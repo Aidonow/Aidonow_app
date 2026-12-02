@@ -1,0 +1,236 @@
+require "test_helper"
+
+class LaunchVoteTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+  include ActiveJob::TestHelper
+
+  setup do
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @guest = User.create!(username: "Hugo", email: "hugo@test.io", password: "secret123")
+    @event = @org.events.create!(destination: "London", category: "trip",
+                                 time_from: 3.days.from_now, time_to: 4.days.from_now)
+    @event.invitations.create!(user: @guest)
+    @event.preferences.create!(user: @org)
+  end
+
+  test "no launch button until the last member shares their profile" do
+    sign_in @org
+    get event_path(@event)
+    assert_select "input[value='Launch the vote']", 0
+    assert_match "once everyone has shared", response.body
+
+    @event.preferences.create!(user: @guest)
+    get event_path(@event)
+    assert_select "input[value='Launch the vote']", 1
+    assert_select "input[name='hours'][value='24']"
+  end
+
+  test "who's coming shows who has shared their profile" do
+    sign_in @org
+    get event_path(@event)
+    assert_select ".person-status .status-ok", "Shared" # organizer
+    assert_select "div.person-status", "Waiting"
+
+    @event.preferences.create!(user: @guest)
+    get event_path(@event)
+    assert_select "div.person-status.status-ok", "Shared"
+  end
+
+  test "the vote tracker comes right after the trip title, no Profiles section" do
+    sign_in @org
+    get event_path(@event)
+    body = response.body
+    assert body.index("vote-tracker") < body.index("Who's coming?")
+    assert_no_match "profiles shared", body
+  end
+
+  test "you share or withdraw your profile from your own row" do
+    sign_in @guest
+    get event_path(@event)
+    assert_select ".person-row a", "Share my profile"
+
+    @event.preferences.create!(user: @guest)
+    get event_path(@event)
+    assert_select ".person-row button", "Cancel"
+  end
+
+  test "profile can no longer be withdrawn once the vote is launched" do
+    pref = @event.preferences.create!(user: @guest)
+    @event.update!(vote_deadline: 12.hours.from_now)
+    sign_in @guest
+    get event_path(@event)
+    assert_select ".person-row button", { text: "Cancel", count: 0 }
+
+    delete event_preference_path(@event)
+    assert Preference.exists?(pref.id)
+  end
+
+  test "the vote page button only appears once the AI has finished" do
+    @event.update_columns(suggestions_status: "generating", vote_deadline: 12.hours.from_now)
+    @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
+    sign_in @org
+    get event_path(@event)
+    assert_match "preparing the suggestions", response.body
+    assert_select "a[href='#{event_suggestions_path(@event)}']", 0
+
+    @event.update_column(:suggestions_status, "ready")
+    get event_path(@event)
+    assert_select "a[href='#{event_suggestions_path(@event)}']", "Vote now"
+  end
+
+  test "while the AI works, one line types what it does, with totals only" do
+    @event.preferences.find_by(user: @org).update!(foods: { "lebanese" => "like", "japanese" => "avoid" },
+                                                   interests: %w[culture], budgets: "€", notes: "no spicy food")
+    @event.preferences.create!(user: @guest, interests: %w[nature], notes: "long walks")
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "generating")
+    sign_in @guest
+    get event_path(@event)
+
+    phrases = JSON.parse(css_select(".ai-typing").first["data-typewriter-phrases-value"])
+    assert_equal ["Reading 2 food choices", "Reading 2 interests", "Matching 1 budget",
+                  "Reading 2 private notes for the AI", "Looking for restaurants in London",
+                  "Looking for places to visit in London", "Keeping places close to each other",
+                  "Writing why each place fits the group", "Finishing…"], phrases # no "0 constraints"
+
+    # Nobody sees what the others put in their profile
+    assert_no_match(/no spicy food|long walks|Lebanese|Japanese|Culture|Nature/, response.body)
+  end
+
+  test "submit my votes: only once everything is rated, then locked, then Voted status" do
+    @event.preferences.create!(user: @guest)
+    eat = @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
+    visit = @event.suggestions.create!(name: "Tate Modern", kind: "visit")
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "ready")
+    sign_in @guest
+
+    get event_suggestions_path(@event)
+    assert_select "a", { text: "Go to visits", count: 0 }
+    assert_select "#submit_bar button[disabled]", /Rate everything to submit \(0\/2\)/
+
+    post suggestion_votes_path(eat), params: { rating: 4 }, as: :turbo_stream
+    assert_match "Rate everything to submit (1/2)", response.body # counter updated live
+
+    patch submit_votes_event_path(@event) # not everything rated yet
+    assert_not @event.voted?(@guest)
+
+    post suggestion_votes_path(visit), params: { rating: 2 }
+    get event_suggestions_path(@event)
+    assert_select "#submit_bar button", "Submit my votes"
+
+    patch submit_votes_event_path(@event)
+    assert_redirected_to event_path(@event)
+    assert @event.voted?(@guest)
+
+    # Locked: stars can't change any more
+    post suggestion_votes_path(eat), params: { rating: 1 }
+    assert_equal 4, eat.votes.find_by(user: @guest).rating
+    get event_suggestions_path(@event)
+    assert_select ".star-rating-locked .star-btn[disabled]", 5 # eat tab: 1 suggestion × 5 stars
+    assert_select "#submit_bar a", /Your votes are in/
+
+    get event_path(@event)
+    assert_select "div.person-status.status-ok", "Voted"
+    assert_match "1 of 2", response.body
+    assert @event.reload.vote_open? # organizer hasn't voted yet
+  end
+
+  test "the last member to vote closes the vote" do
+    @event.preferences.create!(user: @guest)
+    eat = @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "ready")
+    @event.preferences.find_by(user: @guest).update!(voted_at: 1.minute.ago)
+
+    sign_in @org
+    post suggestion_votes_path(eat), params: { rating: 5 }
+    patch submit_votes_event_path(@event)
+    assert @event.reload.vote_closed?
+    follow_redirect!
+    assert_match "Everyone has voted", response.body
+    assert_select ".vote-step-done", 5
+    assert_select ".person-status .status-ok", "Voted" # organizer
+  end
+
+  test "removing the last member who hadn't voted closes the vote" do
+    @event.preferences.create!(user: @guest)
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "ready")
+    @event.preferences.find_by(user: @org).update!(voted_at: 1.minute.ago)
+
+    sign_in @org
+    delete invitation_path(@event.invitations.find_by(user: @guest))
+    assert @event.reload.vote_closed?
+  end
+
+  test "removing someone before the vote is launched doesn't start or close anything" do
+    @event.preferences.create!(user: @guest)
+    sign_in @org
+    delete invitation_path(@event.invitations.find_by(user: @guest))
+    assert_not @event.reload.vote_launched?
+  end
+
+  test "only the organizer gets the button" do
+    @event.preferences.create!(user: @guest)
+    sign_in @guest
+    get event_path(@event)
+    assert_select "input[value='Launch the vote']", 0
+    assert_match "to launch the vote", response.body
+
+    patch launch_vote_event_path(@event), params: { hours: 12 }
+    assert_nil @event.reload.vote_deadline
+  end
+
+  test "organizer launches the vote with a deadline in hours" do
+    @event.preferences.create!(user: @guest)
+    sign_in @org
+
+    freeze_time do
+      assert_enqueued_with(job: GenerateSuggestionsJob) do
+        patch launch_vote_event_path(@event), params: { hours: 12 }
+      end
+      assert_redirected_to event_path(@event)
+      assert_equal 12.hours.from_now, @event.reload.vote_deadline
+    end
+
+    get event_path(@event)
+    assert_match "preparing the suggestions", response.body
+    assert_select "input[value='Launch the vote']", 0
+  end
+
+  test "the tracker highlights the current step" do
+    sign_in @org
+    get event_path(@event)
+    assert_select ".vote-step-active .vote-step-label", "Profiles"
+
+    @event.preferences.create!(user: @guest)
+    get event_path(@event)
+    assert_select ".vote-step-done", 1
+    assert_select ".vote-step-active .vote-step-label", "Launch"
+
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "ready")
+    @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
+    get event_path(@event)
+    assert_select ".vote-step-active .vote-step-label", "Vote"
+    assert_match "Vote open", response.body
+
+    @event.update_column(:vote_deadline, 1.minute.ago)
+    get event_path(@event)
+    assert_select ".vote-step-done", 5
+    assert_select "a[href=?]", event_result_path(@event), "See the event plan"
+  end
+
+  test "rejects an invalid number of hours" do
+    @event.preferences.create!(user: @guest)
+    sign_in @org
+    patch launch_vote_event_path(@event), params: { hours: 0 }
+    assert_redirected_to event_path(@event)
+    assert_nil @event.reload.vote_deadline
+  end
+
+  test "votes are refused after the deadline" do
+    suggestion = @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
+    @event.update!(vote_deadline: 1.minute.ago)
+    sign_in @guest
+    assert_no_difference "Vote.count" do
+      post suggestion_votes_path(suggestion), params: { rating: 5 }
+    end
+  end
+end

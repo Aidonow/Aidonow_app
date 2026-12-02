@@ -22,6 +22,7 @@ class Invitation < ApplicationRecord
   def remove_participation
     event.preferences.where(user: user).destroy_all
     Vote.where(user: user, suggestion_id: event.suggestion_ids).destroy_all
+    event.reload.close_vote_if_everyone_voted! # they may have been the last one not to vote
   end
 
   def organizer_not_invited

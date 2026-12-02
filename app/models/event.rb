@@ -48,6 +48,91 @@ class Event < ApplicationRecord
     suggestions_status == "generating"
   end
 
+  # Totals only: nobody can see what another member put in their profile
+  def profile_stats
+    prefs = preferences.where(user_id: members.map(&:id)).to_a
+    {
+      profiles:    prefs.size,
+      foods:       prefs.sum { |p| p.foods.size },
+      interests:   prefs.sum { |p| p.interests.size },
+      constraints: prefs.sum { |p| p.constraints.size },
+      budgets:     prefs.count { |p| p.budgets.present? },
+      notes:       prefs.count { |p| p.notes.present? }
+    }
+  end
+
+  # --- Submitting votes (like sharing a profile: one explicit step per member) ---
+
+  def voted_user_ids
+    preferences.where.not(voted_at: nil).pluck(:user_id)
+  end
+
+  def voted?(user)
+    preferences.where(user: user).where.not(voted_at: nil).exists?
+  end
+
+  def voted_count
+    (voted_user_ids & members.map(&:id)).size
+  end
+
+  def everyone_voted?
+    voted_count == members.size
+  end
+
+  # [stars given, suggestions to rate] for this user
+  def rating_progress(user)
+    [votes.where(user: user).count, suggestions.count]
+  end
+
+  def rated_everything?(user)
+    rated, total = rating_progress(user)
+    total.positive? && rated == total
+  end
+
+  # Locks the user's votes; the last one to vote closes the vote right away
+  def submit_votes!(user)
+    preferences.find_by!(user: user).update!(voted_at: Time.current)
+    close_vote_if_everyone_voted!
+  end
+
+  # Also called when someone who hadn't voted is removed from the trip
+  def close_vote_if_everyone_voted!
+    update!(vote_deadline: Time.current) if vote_open? && everyone_voted?
+  end
+
+  # The AI has finished and there is something to vote on
+  def suggestions_ready?
+    !generating_suggestions? && suggestions.exists?
+  end
+
+  VOTE_HOURS = (1..168).freeze # from 1 hour to a week
+
+  # Every member (organizer + invitees who haven't declined) has shared a profile
+  def all_profiles_shared?
+    preferences.where(user_id: members.map(&:id)).distinct.count(:user_id) == members.size
+  end
+
+  def vote_launched?
+    vote_deadline.present?
+  end
+
+  def vote_open?
+    vote_launched? && vote_deadline > Time.current
+  end
+
+  def vote_closed?
+    vote_launched? && !vote_open?
+  end
+
+  # Opens the vote for `hours` hours and asks the AI for suggestions if there are none
+  def launch_vote!(hours)
+    update!(vote_deadline: hours.hours.from_now)
+    return if generating_suggestions? || suggestions.exists?
+
+    update_column(:suggestions_status, "generating")
+    GenerateSuggestionsJob.perform_later(self)
+  end
+
   # An event with no date yet counts as upcoming (still being planned)
   def upcoming?
     date = time_to || time_from

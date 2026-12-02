@@ -1,5 +1,6 @@
 <% my_vote = suggestion.vote_by(current_user) %>
 <% average = suggestion.average_rating %>
+<% locked = !policy(Vote.new(suggestion: suggestion, user: current_user)).create? %>
 <article id="<%= dom_id(suggestion) %>" class="card-ad suggestion-card mb-3">
   <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %>">
     <span class="suggestion-emoji"><%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %></span>
@@ -24,10 +25,11 @@
   <% end %>
 
   <%# Stars are rendered 5 → 1 and reversed by CSS, so hovering a star lights it and the ones before it %>
-  <div class="star-rating" role="group" aria-label="Your rating">
+  <div class="star-rating <%= 'star-rating-locked' if locked %>" role="group" aria-label="Your rating">
     <% Vote::STARS.reverse_each do |stars| %>
       <%= button_to "★", suggestion_votes_path(suggestion), params: { rating: stars },
                     class: "star-btn #{'filled' if my_vote && my_vote.rating >= stars}",
+                    disabled: locked,
                     title: pluralize(stars, "star"), aria: { label: pluralize(stars, "star"), pressed: my_vote&.rating == stars } %>
     <% end %>
   </div>

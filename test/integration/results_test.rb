@@ -4,8 +4,8 @@ class ResultsTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @org = User.create!(email: "lea@test.io", password: "secret123")
-    @outsider = User.create!(email: "max@test.io", password: "secret123")
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @outsider = User.create!(username: "Max", email: "max@test.io", password: "secret123")
     @event = @org.events.create!(destination: "London", category: "trip", time_from: 3.days.from_now)
   end
 

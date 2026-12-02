@@ -10,8 +10,8 @@ class PreferencePolicy < ApplicationPolicy
     record.user == user && record.event.participant?(user)
   end
 
-  # ...and can withdraw it, then share again
+  # ...and can withdraw it, then share again — until the vote is launched
   def destroy?
-    update?
+    update? && !record.event.vote_launched?
   end
 end

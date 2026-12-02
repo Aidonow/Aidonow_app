@@ -6,8 +6,13 @@ class ProfilesController < ApplicationController
   end
 
   # PATCH /profile
+  # Saves the name (on the user) and the profile together
   def update
-    if @profile.update(profile_params)
+    current_user.username = params[:username] if params.key?(:username)
+    saved = ActiveRecord::Base.transaction do
+      (current_user.save && @profile.update(profile_params)) || raise(ActiveRecord::Rollback)
+    end
+    if saved
       redirect_to root_path, notice: "Profile saved. It will pre-fill your next trips.", status: :see_other
     else
       render :show, status: :unprocessable_entity

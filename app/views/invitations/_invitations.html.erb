@@ -1,14 +1,19 @@
 <%# locals: event, invitations %>
 <h2 class="section-title">Who's coming?</h2>
 <% messages = event.preferences.where.not(message: [nil, ""]).pluck(:user_id, :message).to_h %>
+<% shared_ids = event.preferences.pluck(:user_id) %>
+<% voted_ids = event.voted_user_ids %>
 
 <div class="person-row">
   <%= avatar(event.user) %>
   <div class="flex-grow-1">
     <div class="person-name"><%= display_name(event.user, you: true) %></div>
-    <div class="person-status">Organiser</div>
+    <div class="person-status">Organiser<% if voted_ids.include?(event.user_id) %> · <span class="status-ok">Voted</span><% elsif shared_ids.include?(event.user_id) %> · <span class="status-ok">Shared</span><% end %></div>
     <% if messages[event.user_id] %><div class="person-message">“<%= messages[event.user_id] %>”</div><% end %>
   </div>
+  <% if event.user == current_user %>
+    <%= render "invitations/my_profile_button", event: event, shared: shared_ids.include?(event.user_id) %>
+  <% end %>
 </div>
 
 <% invitations.each do |invitation| %>
@@ -16,16 +21,23 @@
     <%= avatar(invitation.user) %>
     <div class="flex-grow-1">
       <div class="person-name"><%= display_name(invitation.user, you: true) %></div>
-      <% if invitation.accepted? %>
-        <div class="person-status status-ok">Coming</div>
-      <% elsif invitation.declined? %>
+      <% if invitation.declined? %>
         <div class="person-status status-no">Can't make it</div>
+      <% elsif voted_ids.include?(invitation.user_id) %>
+        <div class="person-status status-ok">Voted</div>
+      <% elsif shared_ids.include?(invitation.user_id) %>
+        <div class="person-status status-ok">Shared</div>
+      <% elsif invitation.accepted? %>
+        <div class="person-status status-ok">Coming</div>
       <% else %>
         <div class="person-status">Waiting</div>
       <% end %>
       <% if messages[invitation.user_id] %><div class="person-message">“<%= messages[invitation.user_id] %>”</div><% end %>
     </div>
     <div class="d-flex align-items-center gap-3">
+      <% if invitation.user == current_user && !invitation.declined? %>
+        <%= render "invitations/my_profile_button", event: event, shared: shared_ids.include?(invitation.user_id) %>
+      <% end %>
       <% if invitation.pending? && policy(invitation).remind? %>
         <%= button_to "Remind", remind_invitation_path(invitation), method: :patch, class: "btn-link-ink" %>
       <% end %>

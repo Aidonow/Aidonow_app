@@ -4,16 +4,16 @@ class InviteByNameAndRemoveTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @org = User.create!(email: "lea@test.io", password: "secret123")
-    @karim = User.create!(email: "karim@test.io", password: "secret123")
-    @kate = User.create!(email: "kate@test.io", password: "secret123")
-    @hugo = User.create!(email: "hugo@test.io", password: "secret123")
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @karim = User.create!(username: "Karim", email: "karim@test.io", password: "secret123")
+    @kate = User.create!(username: "Kate", email: "kate@test.io", password: "secret123")
+    @hugo = User.create!(username: "Hugo", email: "hugo@test.io", password: "secret123")
     @event = @org.events.create!(destination: "London", category: "trip",
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.invitations.create!(user: @hugo, status: "accepted")
 
     # Lea already traveled with Karim and Kate (both joined a past trip), not with Zack
-    @zack = User.create!(email: "zack@test.io", password: "secret123")
+    @zack = User.create!(username: "Zack", email: "zack@test.io", password: "secret123")
     past = @org.events.create!(destination: "Rome", category: "trip", time_from: 30.days.ago)
     [@karim, @kate].each { |u| past.invitations.create!(user: u, status: "accepted") }
     past.invitations.create!(user: @zack, status: "declined")
