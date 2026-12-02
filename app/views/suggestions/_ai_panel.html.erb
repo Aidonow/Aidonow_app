@@ -1,23 +1,17 @@
-<%# Generate / regenerate with the AI, and the generation status %>
+<%# The AI generation status (suggestions are generated when the organizer launches the vote) %>
 <% if event.generating_suggestions? %>
   <div class="note-mint ai-panel mb-3" role="status">
     <span class="ai-spinner" aria-hidden="true"></span>
     The AI is reading everyone’s preferences and looking for places in <%= event.destination %>…
     <span class="d-block caption mt-1">This page refreshes by itself. <%= link_to "Refresh", event_suggestions_path(event, kind: kind) %></span>
+    <%= render "suggestions/ai_steps", event: event %>
   </div>
 <% else %>
   <% if event.suggestions_status == "failed" %>
     <div class="note mb-3 status-no">The AI could not prepare suggestions this time. Try again in a moment.</div>
   <% end %>
 
-  <% if can_generate %>
-    <% regenerate = event.suggestions.exists? %>
-    <%= button_to (regenerate ? "✨ Ask the AI again" : "✨ Get suggestions from the AI"),
-                  event_suggestions_path(event), method: :post,
-                  class: "btn #{regenerate ? 'btn-ghost' : 'btn-primary'} w-100 mb-3",
-                  data: { turbo_submits_with: "✨ Asking the AI…" },
-                  form: { data: (regenerate ? { turbo_confirm: "New suggestions replace the current ones and their votes. Continue?" } : {}) } %>
-  <% elsif !event.suggestions.exists? %>
-    <div class="note mb-3">No suggestions yet. The organizer asks the AI once everyone has shared their profile.</div>
+  <% if !event.suggestions.exists? %>
+    <div class="note mb-3">No suggestions yet. The AI prepares them when the organizer launches the vote.</div>
   <% end %>
 <% end %>

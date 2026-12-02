@@ -12,6 +12,7 @@ FRIENDS = %w[lea hugo mei tom awa karim ines].freeze
 
 users = FRIENDS.index_with do |name|
   User.find_or_create_by!(email: "#{name}@aidonow.test") do |u|
+    u.username = name.capitalize
     u.password = PASSWORD
   end
 end
@@ -51,9 +52,9 @@ seed_trip(karim, destination: "Marseille", title: "Calanques day",
 
 # Paris, in the demo account: Eve, Jean and Elyas have all joined and shared
 # their profile, so the demo user (organizer) can ask the AI for suggestions right away.
-demo = User.find_or_create_by!(email: "demo@example.com") { |u| u.password = PASSWORD }
+demo = User.find_or_create_by!(email: "demo@example.com") { |u| u.username = "Demo"; u.password = PASSWORD }
 eve, jean, elyas = %w[eve jean elyas].map do |name|
-  User.find_or_create_by!(email: "#{name}@aidonow.test") { |u| u.password = PASSWORD }
+  User.find_or_create_by!(email: "#{name}@aidonow.test") { |u| u.username = name.capitalize; u.password = PASSWORD }
 end
 paris = seed_trip(demo, destination: "Paris, France", title: "Paris weekend",
                   from: 3.weeks.from_now.beginning_of_week(:saturday).change(hour: 10),

@@ -14,7 +14,7 @@
     <% end %>
   </p>
 
-  <%= render "suggestions/ai_panel", event: @event, kind: @kind, can_generate: @can_generate %>
+  <%= render "suggestions/ai_panel", event: @event, kind: @kind %>
 
   <% if counts.any? %>
     <%= render "suggestions/tabs", event: @event, kind: @kind %>
@@ -27,14 +27,5 @@
 </div>
 
 <% if counts.any? %>
-  <div class="action-bar">
-    <div class="container text-center">
-      <p class="caption mb-2">Votes are anonymous. Each tap is saved.</p>
-      <% if @kind == "eat" %>
-        <%= link_to "Go to visits", event_suggestions_path(@event, kind: "visit"), class: "btn btn-primary w-100 py-2" %>
-      <% else %>
-        <%= link_to "Back to the trip", event_path(@event), class: "btn btn-primary w-100 py-2" %>
-      <% end %>
-    </div>
-  </div>
+  <%= render "suggestions/submit_bar", event: @event %>
 <% end %>

@@ -5,8 +5,10 @@ class VotePolicy < ApplicationPolicy
     end
   end
 
-  # Any participant of the event can vote, for themselves only
+  # Any participant of the event can vote, for themselves only,
+  # until the deadline or until they have submitted their votes
   def create?
-    record.user == user && record.suggestion.event.participant?(user)
+    event = record.suggestion.event
+    record.user == user && event.participant?(user) && !event.vote_closed? && !event.voted?(user)
   end
 end

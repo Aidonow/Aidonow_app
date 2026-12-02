@@ -4,8 +4,8 @@ class InvitationsFlowTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @org = User.create!(email: "org@test.io", password: "secret123")
-    @guest = User.create!(email: "guest@test.io", password: "secret123")
+    @org = User.create!(username: "Org", email: "org@test.io", password: "secret123")
+    @guest = User.create!(username: "Guest", email: "guest@test.io", password: "secret123")
     @event = @org.events.create!(title: "Trip", category: "trip", destination: "Lyon", time_from: 1.day.from_now)
   end
 
@@ -53,7 +53,7 @@ class InvitationsFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "stranger cannot see the event or answer an invitation" do
-    stranger = User.create!(email: "x@test.io", password: "secret123")
+    stranger = User.create!(username: "X", email: "x@test.io", password: "secret123")
     invitation = @event.invitations.create!(user: @guest)
     sign_in stranger
 

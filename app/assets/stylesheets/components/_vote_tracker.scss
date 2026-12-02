@@ -1,0 +1,76 @@
+// Delivery-style tracker: profiles → launch → AI → vote → results
+.vote-tracker-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+  margin-bottom: .2rem;
+}
+
+.vote-steps {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+
+.vote-step {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vote-step-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: $line;
+  overflow: hidden;
+}
+
+.vote-step-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: $muted;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vote-step-done .vote-step-bar { background: $green; }
+
+.vote-step-active {
+  .vote-step-label { color: $ink; font-weight: 800; }
+  .vote-step-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    border-radius: inherit;
+    background: $coral;
+    animation: vote-step-progress 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes vote-step-progress {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(225%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vote-step-active .vote-step-bar::after { animation: none; width: 100%; opacity: .7; }
+}
+
+// What the AI is doing: one sentence typed, erased, then the next (suggestions/_ai_steps)
+.ai-typing {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 1.5em; // no jump when the sentence is erased
+  margin: 1rem 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: $ink;
+}

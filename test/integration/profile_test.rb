@@ -4,8 +4,8 @@ class ProfileTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @lea = User.create!(email: "lea@test.io", password: "secret123")
-    @hugo = User.create!(email: "hugo@test.io", password: "secret123")
+    @lea = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @hugo = User.create!(username: "Hugo", email: "hugo@test.io", password: "secret123")
     @event = @hugo.events.create!(destination: "London", category: "trip",
                                   time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.invitations.create!(user: @lea)
@@ -16,7 +16,7 @@ class ProfileTest < ActionDispatch::IntegrationTest
     get profile_path
     assert_response :success
     assert_select "h1", "My profile"
-    assert_equal ["Food", "Interests", "Budget", "My constraints"], css_select(".field-title").map(&:text)
+    assert_equal ["Name", "Food", "Interests", "Budget", "My constraints"], css_select(".field-title").map(&:text)
     assert_select ".dropdown-menu a[href=?]", profile_path
   end
 

@@ -4,8 +4,8 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @org = User.create!(email: "lea@test.io", password: "secret123")
-    @guest = User.create!(email: "awa@test.io", password: "secret123")
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @guest = User.create!(username: "Awa", email: "awa@test.io", password: "secret123")
     @event = @org.events.create!(destination: "London", category: "trip",
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @invitation = @event.invitations.create!(user: @guest)
@@ -50,7 +50,7 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "stranger cannot edit preferences" do
-    sign_in User.create!(email: "x@test.io", password: "secret123")
+    sign_in User.create!(username: "X", email: "x@test.io", password: "secret123")
     get edit_event_preference_path(@event)
     assert_redirected_to root_path
   end

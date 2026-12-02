@@ -8,7 +8,6 @@ class SuggestionsController < ApplicationController
     @kind = Suggestion::KINDS.include?(params[:kind]) ? params[:kind] : "eat"
     @suggestions = policy_scope(Suggestion).where(event: @event, kind: @kind)
                                            .includes(:event, :votes).order(:created_at)
-    @can_generate = policy(Suggestion.new(event: @event)).create?
   end
 
   # POST /events/:event_id/suggestions — asks the AI for new suggestions

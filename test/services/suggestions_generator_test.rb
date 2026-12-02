@@ -9,8 +9,8 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
   ].freeze
 
   setup do
-    @org = User.create!(email: "lea@test.io", password: "secret123")
-    @guest = User.create!(email: "hugo@test.io", password: "secret123")
+    @org = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
+    @guest = User.create!(username: "Hugo", email: "hugo@test.io", password: "secret123")
     @event = @org.events.create!(destination: "London", category: "trip",
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.invitations.create!(user: @guest)

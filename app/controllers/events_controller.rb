@@ -1,5 +1,5 @@
 class EventsController < ApplicationController
-  before_action :set_event, only: [:show, :edit, :update, :destroy]
+  before_action :set_event, only: [:show, :edit, :update, :destroy, :launch_vote, :submit_votes]
 
   def show
     @organizer = policy(@event).destroy?
@@ -37,6 +37,24 @@ class EventsController < ApplicationController
   def destroy
     @event.destroy
     redirect_to root_path, notice: "Trip deleted.", status: :see_other
+  end
+
+  # PATCH /events/:id/launch_vote  params: { hours: 24 }
+  def launch_vote
+    hours = params[:hours].to_i
+    unless Event::VOTE_HOURS.cover?(hours)
+      return redirect_to @event, alert: "Pick a deadline between 1 and #{Event::VOTE_HOURS.max} hours.", status: :see_other
+    end
+
+    @event.launch_vote!(hours)
+    redirect_to @event, notice: "The vote is open for #{helpers.pluralize(hours, 'hour')}.", status: :see_other
+  end
+
+  # PATCH /events/:id/submit_votes
+  def submit_votes
+    @event.submit_votes!(current_user)
+    notice = @event.vote_closed? ? "Everyone has voted, the vote is closed!" : "Your votes are in."
+    redirect_to @event, notice: notice, status: :see_other
   end
 
   private

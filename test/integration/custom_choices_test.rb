@@ -4,7 +4,7 @@ class CustomChoicesTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 
   setup do
-    @lea = User.create!(email: "lea@test.io", password: "secret123")
+    @lea = User.create!(username: "Lea", email: "lea@test.io", password: "secret123")
     sign_in @lea
   end
 

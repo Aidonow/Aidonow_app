@@ -1,0 +1,24 @@
+<%# locals: event — one line that types what the AI is doing, erases it, types the next one.
+    The sentences don't follow the AI's real progress; they describe what its prompt asks for.
+    Totals only: nobody sees what another member put in their profile. %>
+<% stats = event.profile_stats %>
+<% counted = [
+     [stats[:foods], "Reading %d food choice", "Reading %d food choices"],
+     [stats[:interests], "Reading %d interest", "Reading %d interests"],
+     [stats[:constraints], "Checking %d constraint", "Checking %d constraints"],
+     [stats[:budgets], "Matching %d budget", "Matching %d budgets"],
+     [stats[:notes], "Reading %d private note for the AI", "Reading %d private notes for the AI"]
+   ].reject { |n, *| n.zero? }.map { |n, one, many| format(n == 1 ? one : many, n) } %>
+<% phrases = counted + [
+     "Looking for restaurants in #{event.destination}",
+     "Looking for places to visit in #{event.destination}",
+     "Keeping places close to each other",
+     "Writing why each place fits the group",
+     "Finishing…"
+   ] %>
+
+<p class="ai-typing" role="status" aria-live="polite"
+   data-controller="typewriter" data-typewriter-phrases-value="<%= phrases.to_json %>">
+  <span class="ai-typing-icon" aria-hidden="true">✨</span>
+  <span data-typewriter-target="output"><%= phrases.first %></span>
+</p>

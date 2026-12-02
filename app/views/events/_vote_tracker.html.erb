@@ -1,0 +1,68 @@
+<%# locals: event — delivery-style tracker from shared profiles to the vote results %>
+<%# Refreshes this page when the AI has finished (GenerateSuggestionsJob) %>
+<%= turbo_stream_from event, :suggestions %>
+<% step = vote_step(event) %>
+
+<div class="card-ad vote-tracker mb-2">
+  <% case step %>
+  <% when 0 %>
+    <h3 class="vote-tracker-title">Waiting for everyone’s profile</h3>
+    <p class="caption mb-0">
+      <%= event.preferences.where(user_id: event.members.map(&:id)).count %> of <%= event.members.size %> shared.
+      The vote can start once everyone has shared their profile.
+    </p>
+  <% when 1 %>
+    <h3 class="vote-tracker-title">Everyone has shared their profile 🎉</h3>
+    <p class="caption mb-0">
+      <% if policy(event).launch_vote? %>
+        Launch the vote and choose how long everyone has to rate the suggestions.
+      <% else %>
+        Waiting for <%= display_name(event.user) %> to launch the vote.
+      <% end %>
+    </p>
+  <% when 2 %>
+    <% if event.suggestions_status == "failed" %>
+      <h3 class="vote-tracker-title">The AI couldn’t finish</h3>
+      <p class="caption mb-0">Something went wrong while preparing the suggestions.</p>
+    <% else %>
+      <h3 class="vote-tracker-title">The AI is preparing the suggestions…</h3>
+    <% end %>
+    <%= render "suggestions/ai_steps", event: event %>
+  <% when 3 %>
+    <h3 class="vote-tracker-title">Vote open</h3>
+    <p class="caption mb-0">
+      Closes <%= l(event.vote_deadline, format: :short) %>
+      (in <%= distance_of_time_in_words_to_now(event.vote_deadline) %>)
+      · <strong><%= event.voted_count %> of <%= event.members.size %></strong> voted
+    </p>
+  <% else %>
+    <h3 class="vote-tracker-title">Vote closed</h3>
+    <p class="caption mb-0">Ended <%= l(event.vote_deadline, format: :short) %>.</p>
+  <% end %>
+
+  <ol class="vote-steps" aria-label="Progress">
+    <% EventsHelper::VOTE_STEPS.each_with_index do |label, i| %>
+      <% state = i < step ? "done" : (i == step ? "active" : "todo") %>
+      <li class="vote-step vote-step-<%= state %>" <%= 'aria-current="step"'.html_safe if state == "active" %>>
+        <span class="vote-step-bar"></span>
+        <span class="vote-step-label"><%= label %></span>
+      </li>
+    <% end %>
+  </ol>
+
+  <% if step == 1 && policy(event).launch_vote? %>
+    <%= form_with url: launch_vote_event_path(event), method: :patch, class: "d-flex gap-2 align-items-center mt-3" do |f| %>
+      <%= f.label :hours, "Deadline in", class: "text-nowrap" %>
+      <%= f.number_field :hours, value: 24, min: Event::VOTE_HOURS.min, max: Event::VOTE_HOURS.max, step: 1,
+                         required: true, class: "form-control", style: "max-width: 6rem;" %>
+      <span>hours</span>
+      <%= f.submit "Launch the vote", class: "btn btn-primary ms-auto text-nowrap" %>
+    <% end %>
+  <% elsif step == 2 && event.suggestions_status == "failed" && policy(Suggestion.new(event: event)).create? %>
+    <%= button_to "Try again", event_suggestions_path(event), class: "btn btn-primary w-100 mt-3" %>
+  <% elsif step == 3 %>
+    <%= link_to "Vote now", event_suggestions_path(event), class: "btn btn-primary w-100 mt-3" %>
+  <% elsif step == 5 %>
+    <%= link_to "See the event plan", event_result_path(event), class: "btn btn-primary w-100 mt-3" %>
+  <% end %>
+</div>
