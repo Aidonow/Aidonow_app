@@ -3,7 +3,7 @@ class Preference < ApplicationRecord
                   "kids" => "🧒 With children" }.freeze
   BUDGETS = %w[€ €€ €€€].freeze
   # Food chips: first the type of food, then cuisines of the world
-  FOOD_TYPES = { "fastfood" => "🍔 Fast food", "vegetarian" => "🌱 Vegetarian", "traditional" => "🍲 Traditional",
+  FOOD_TYPES = { "fastfood" => "🍔 Fast food", "vegetarian" => "🌱 Vegetarian", "traditional" => "🍲 Traditional", "Halal"=> "🕌 Halal", "vegan" => "🥗 Vegan", "pizzeria" => "🍕 Pizzeria","kebab" => "🥙 Kebab", "tapas" => "🍤 Tapas","bbq" => "🍖 BBQ",
                  "steakhouse" => "🥩 Steakhouse", "seafood" => "🦞 Seafood", "streetfood" => "🌯 Street food" }.freeze
   FOOD_CUISINES = { "french" => "🥐 French", "italian" => "🍝 Italian", "japanese" => "🍣 Japanese",
                     "chinese" => "🥟 Chinese", "korean" => "🥢 Korean", "indian" => "🍛 Indian",
