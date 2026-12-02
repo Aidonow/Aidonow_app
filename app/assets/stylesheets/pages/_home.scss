@@ -1,1 +1,22 @@
 // Specific CSS for your home-page
+
+// "Find a destination with our chatbot" button: AIdonow colours in every state
+.btn-chatbot {
+  --bs-btn-color: #{$ink};
+  --bs-btn-bg: #{$surface};
+  --bs-btn-border-color: #{$line};
+  --bs-btn-border-width: 1.5px;
+  --bs-btn-hover-color: #{$coral};
+  --bs-btn-hover-bg: #{$surface-2};
+  --bs-btn-hover-border-color: #{$coral};
+  --bs-btn-active-color: #{$coral};
+  --bs-btn-active-bg: #{$surface-2};
+  --bs-btn-active-border-color: #{$coral};
+  --bs-btn-focus-shadow-rgb: #{red($coral)}, #{green($coral)}, #{blue($coral)};
+  border-radius: 999px;
+  box-shadow: 0 2px 10px rgba($ink, .06);
+  transition: background-color .15s, border-color .15s, color .15s, transform .15s;
+
+  &:hover { transform: translateY(-1px); }
+  img { flex-shrink: 0; }
+}

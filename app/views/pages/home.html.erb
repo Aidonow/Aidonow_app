@@ -7,10 +7,12 @@
       Create a trip, invite your group. The AI picks restaurants and visits that fit everyone, you all vote.
     </p>
     <div class="mb-3">
-      <%= link_to "🌍 Find a destination with our chatbot",
-                  "https://trip-chatbot-7c8e98292082.herokuapp.com/",
+      <%= link_to "https://trip-chatbot-7c8e98292082.herokuapp.com/",
                   target: "_blank", rel: "noopener noreferrer",
-                  class: "btn btn-ghost btn-lg" %>
+                  class: "btn btn-chatbot btn-lg d-inline-flex align-items-center gap-2" do %>
+        <%= image_tag "aido_on_plane.png", alt: "", width: 32, height: 32 %>
+        Find a destination with our chatbot
+      <% end %>
     </div>
     </div>
     <% if user_signed_in? %>
