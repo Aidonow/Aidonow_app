@@ -1,4 +1,4 @@
-# Runs the AI in the background (it can take 20-60 s), then tells the open
+# Runs the AI in the background (usually 10-30 s, see OPENAI_REASONING_EFFORT), then tells the open
 # pages of the event to refresh through Turbo Streams.
 class GenerateSuggestionsJob < ApplicationJob
   queue_as :default

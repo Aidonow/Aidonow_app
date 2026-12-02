@@ -8,6 +8,9 @@ class SuggestionsGenerator
 
   # Change the model without touching the code: OPENAI_MODEL=gpt-4.1-mini in .env
   MODEL = ENV.fetch("OPENAI_MODEL", "gpt-5")
+  # How long the model thinks before answering: minimal, low, medium, high.
+  # "low" is much faster than the default (medium) and enough to pick places.
+  REASONING_EFFORT = ENV.fetch("OPENAI_REASONING_EFFORT", "low")
   PER_SLOT = 2 # trip: options per time slot, each one becomes a card to rate
   HANGOUT_PER_KIND = 5 # hangout: 5 restaurants + 5 places to visit by default
   MAX_PER_KIND = 20 # a personal note can ask for another number, up to this
@@ -144,7 +147,9 @@ class SuggestionsGenerator
   end
 
   def call
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     data = JSON.parse(ask_ai)
+    seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
     Suggestion.transaction do
       @event.suggestions.destroy_all
       data.fetch("suggestions").each do |s|
@@ -154,6 +159,10 @@ class SuggestionsGenerator
         )
       end
     end
+    Rails.logger.info(
+      "[SuggestionsGenerator] event #{@event.id}: #{data['suggestions'].size} suggestions " \
+      "in #{seconds.round(1)}s (#{MODEL}, effort #{REASONING_EFFORT})"
+    )
     @event.suggestions
   rescue JSON::ParserError, KeyError => e
     raise Error, "Unexpected answer from the AI: #{e.message}"
@@ -212,6 +221,7 @@ class SuggestionsGenerator
   def ask_ai
     response = @client.chat.completions.create(
       model: MODEL,
+      reasoning_effort: REASONING_EFFORT.to_sym,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: prompt }
