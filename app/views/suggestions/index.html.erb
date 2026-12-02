@@ -14,18 +14,23 @@
     <% end %>
   </p>
 
-  <%= render "suggestions/ai_panel", event: @event, kind: @kind %>
+  <%= render "suggestions/ai_panel", event: @event %>
 
-  <% if counts.any? %>
-    <%= render "suggestions/tabs", event: @event, kind: @kind %>
-
-    <h2 class="section-title"><%= @kind == "eat" ? "Restaurants" : "Places to visit" %></h2>
-    <% @suggestions.each do |suggestion| %>
-      <%= render "suggestions/suggestion", suggestion: suggestion %>
+  <% if @suggestions.any? %>
+    <% if @position %>
+      <%= render "suggestions/tabs", event: @event, kind: @kind %>
+      <div class="text-end mt-2">
+        <%= link_to "See my ratings", event_suggestions_path(@event, card: "recap"), class: "caption" %>
+      </div>
+      <% pile = @deck.pile(@kind) %>
+      <%= render "suggestions/card", event: @event, deck: @deck, suggestion: pile[@position - 1],
+                                     position: @position, total: pile.size %>
+    <% else %>
+      <%= render "suggestions/recap", event: @event, deck: @deck, locked: @locked %>
     <% end %>
   <% end %>
 </div>
 
-<% if counts.any? %>
+<% if @suggestions.any? %>
   <%= render "suggestions/submit_bar", event: @event %>
 <% end %>

@@ -53,6 +53,36 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     assert_match(/Budget: stay within the group budget/, SuggestionsGenerator::SYSTEM_PROMPT)
   end
 
+  def generator_for(from, to)
+    @event.update!(time_from: Time.zone.parse(from), time_to: to && Time.zone.parse(to))
+    SuggestionsGenerator.new(@event, client: @client)
+  end
+
+  test "a weekend gets 2 options per slot, depending on the hours" do
+    generator = generator_for("2027-03-05 17:00", "2027-03-07 15:00") # Friday evening to Sunday afternoon
+    prompt = generator.prompt
+    assert_includes prompt, "- Friday 5 March: dinner\n"
+    assert_includes prompt, "- Saturday 6 March: morning visit, lunch, afternoon visit, dinner\n"
+    assert_includes prompt, "- Sunday 7 March: morning visit, lunch, afternoon visit\n"
+    assert_includes prompt, "Suggest exactly 8 restaurants (kind \"eat\") and 8 places to visit (kind \"visit\")"
+  end
+
+  test "a full day gets 4 restaurants and 4 visits" do
+    generator = generator_for("2027-03-06 08:00", "2027-03-06 23:00")
+    assert_equal [4, 4], [generator.count_for("eat"), generator.count_for("visit")]
+  end
+
+  test "without a return date the event lasts until the end of its first day" do
+    generator = generator_for("2027-03-06 18:00", nil)
+    assert_equal [2, 0], [generator.count_for("eat"), generator.count_for("visit")]
+  end
+
+  test "a short hangout gets the slot closest to its start" do
+    generator = generator_for("2027-03-06 15:00", "2027-03-06 16:00")
+    assert_includes generator.prompt, "- Saturday 6 March: afternoon visit\n"
+    assert_equal [0, 2], [generator.count_for("eat"), generator.count_for("visit")]
+  end
+
   test "prompt works when nobody shared preferences" do
     @event.preferences.destroy_all
     assert_includes SuggestionsGenerator.new(@event, client: @client).prompt, "Nobody has shared preferences yet."

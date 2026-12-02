@@ -8,7 +8,15 @@ class SuggestionsGenerator
 
   # Change the model without touching the code: OPENAI_MODEL=gpt-4.1-mini in .env
   MODEL = ENV.fetch("OPENAI_MODEL", "gpt-5")
-  PER_KIND = 5 # 5 restaurants + 5 places, as on the prototype
+  PER_SLOT = 2 # options per time slot: each one becomes a card to rate
+
+  # The slots of a day. A slot counts when the event covers its start hour.
+  SLOTS = [
+    { kind: "visit", name: "morning visit",   hour: 9 },
+    { kind: "eat",   name: "lunch",           hour: 12 },
+    { kind: "visit", name: "afternoon visit", hour: 14 },
+    { kind: "eat",   name: "dinner",          hour: 19 }
+  ].freeze
 
   SUGGESTION_SCHEMA = {
     type: "object",
@@ -19,7 +27,7 @@ class SuggestionsGenerator
       name:    { type: "string", description: "Real name of the place" },
       emoji:   { type: "string", description: "One emoji that illustrates it" },
       label:   { type: "string", description: "Cuisine or type of place, e.g. Lebanese, Museum" },
-      price:   { type: "string", description: "£, ££, £££ (local currency symbol) or Free" },
+      price:   { type: "string", description: "$, $$, $$$ (local currency symbol) or Free" },
       area:    { type: "string", description: "Neighbourhood" },
       reasons: { type: "array", items: { type: "string" },
                  description: "1 to 3 short reasons it fits the group, each starting with an emoji" }
@@ -71,7 +79,13 @@ class SuggestionsGenerator
        giving more places to the interests shared by more people. Foodie and Terrace also apply to restaurants.
     5. Liked foods: prefer the cuisines and types of food liked by several people, and vary them.
        If someone likes Vegetarian, every restaurant must have good vegetarian dishes.
-    - Keep places close to each other when you can, so the plan is walkable.
+    Time slots:
+    - The message lists the trip's time slots day by day. Give #{PER_SLOT} options for each slot.
+    - Pick places that suit their moment: a lunch spot for lunch, a dinner place for dinner,
+      places open in the morning for a morning visit, in the afternoon for an afternoon visit.
+    - List the suggestions in the order of the schedule.
+    - Within a day, keep places close to each other when you can, so the plan is walkable.
+      On a trip of several days, vary the neighbourhoods from one day to the next.
     - If nobody shared preferences, suggest well-loved, varied places for the city.
 
     In each suggestion's reasons, say which preference it matches (an interest, the budget, a cuisine, a wish from a note).
@@ -84,7 +98,7 @@ class SuggestionsGenerator
 
   RESULT_PROMPT = <<~PROMPT.freeze
     You are the trip planner of AIdonow, an app where a group of friends decides together where to eat and what to visit.
-    The group has finished voting on the suggestions for their event. Your job is to write the final result in markdown 
+    The group has finished voting on the suggestions for their event. Your job is to write the final result in markdown
     that will be saved in the event's result and shown to every participant.
 
     What you receive:
@@ -135,6 +149,26 @@ class SuggestionsGenerator
     raise Error, "Unexpected answer from the AI: #{e.message}"
   end
 
+  # [[date, [slot, ...]], ...] — the slots covered by the event, day by day.
+  # No return date: the event lasts until the end of its first day.
+  # If it covers no slot start (e.g. 15:00 to 16:00), it gets the slot closest to its start.
+  def schedule
+    @schedule ||= begin
+      from = @event.time_from
+      to = @event.time_to || from.end_of_day
+      days = (from.to_date..to.to_date).filter_map do |day|
+        slots = SLOTS.select { |slot| (from..to).cover?(slot_start(day, slot)) }
+        [day, slots] if slots.any?
+      end
+      days.presence || [[from.to_date, [SLOTS.min_by { |slot| (slot_start(from.to_date, slot) - from).abs }]]]
+    end
+  end
+
+  # How many suggestions of this kind ("eat" or "visit") the AI must return
+  def count_for(kind)
+    schedule.sum { |_, slots| slots.count { |slot| slot[:kind] == kind } } * PER_SLOT
+  end
+
   # The message sent to the AI — public so it can be checked in tests.
   def prompt
     <<~PROMPT
@@ -149,7 +183,10 @@ class SuggestionsGenerator
       Preferences shared for this trip, person by person:
       #{preferences_text}
 
-      Suggest exactly #{PER_KIND} restaurants (kind "eat") and #{PER_KIND} places to visit (kind "visit").
+      Time slots to fill (#{PER_SLOT} options for each slot):
+      #{schedule_text}
+
+      Suggest exactly #{count_for('eat')} restaurants (kind "eat") and #{count_for('visit')} places to visit (kind "visit").
     PROMPT
   end
 
@@ -239,6 +276,16 @@ class SuggestionsGenerator
     missing = members.size - prefs.size
     lines << "#{missing} other #{'person'.pluralize(missing)} has not shared preferences yet." if missing.positive?
     lines.join("\n")
+  end
+
+  def slot_start(day, slot)
+    day.in_time_zone.change(hour: slot[:hour])
+  end
+
+  def schedule_text
+    schedule.map do |day, slots|
+      "- #{day.strftime('%A %-d %B')}: #{slots.map { |slot| slot[:name] }.join(', ')}"
+    end.join("\n")
   end
 
   def trip_dates

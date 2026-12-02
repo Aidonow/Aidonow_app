@@ -1,0 +1,38 @@
+<%# locals: event, deck, locked — your stars for every card, Restaurants then Places to visit.
+    Tap one to change it (until submitted). No group average here either: votes stay independent. %>
+<div class="flash-recap-wrap">
+  <% { "eat" => "🍽️ Restaurants", "visit" => "📍 Places to visit" }.each do |kind, title| %>
+    <% pile = deck.pile(kind) %>
+    <% next if pile.empty? %>
+    <section class="flash-recap-section" id="recap_<%= kind %>">
+      <h2 class="section-title d-flex justify-content-between align-items-baseline">
+        <span><%= title %></span>
+        <span class="caption flash-recap-count"><%= deck.rated_count(kind) %>/<%= pile.size %> rated</span>
+      </h2>
+      <ul class="flash-recap">
+        <% pile.each_with_index do |suggestion, i| %>
+          <% rating = suggestion.vote_by(current_user)&.rating %>
+          <% row = capture do %>
+            <span class="flash-recap-emoji"><%= suggestion.emoji.presence || (kind == "eat" ? "🍽️" : "📍") %></span>
+            <span class="flash-recap-name">
+              <strong><%= suggestion.name %></strong>
+              <span class="caption d-block"><%= [suggestion.label, suggestion.area].compact_blank.join(" · ") %></span>
+            </span>
+            <% if rating %>
+              <span class="flash-recap-stars" aria-label="<%= pluralize(rating, "star") %>"><%= "★" * rating %><span class="off"><%= "★" * (Vote::STARS.max - rating) %></span></span>
+            <% else %>
+              <span class="caption status-no">Not rated</span>
+            <% end %>
+          <% end %>
+          <li id="<%= dom_id(suggestion) %>">
+            <% if locked %>
+              <div class="flash-recap-row"><%= row %></div>
+            <% else %>
+              <%= link_to row, event_suggestions_path(event, kind: kind, card: i + 1), class: "flash-recap-row" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>

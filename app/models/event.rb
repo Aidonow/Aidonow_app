@@ -39,9 +39,9 @@ class Event < ApplicationRecord
     suggestions.group(:kind).count
   end
 
-  # { "eat" => 1, "visit" => 0 } — how many suggestions this user has voted on
-  def vote_counts_for(user)
-    votes.where(user: user).group("suggestions.kind").count
+  # The flash cards' order: the AI returns them in the order of the trip's schedule
+  def ordered_suggestions
+    suggestions.order(:created_at, :id)
   end
 
   def generating_suggestions?

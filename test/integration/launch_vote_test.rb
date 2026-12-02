@@ -107,8 +107,9 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     assert_select "a", { text: "Go to visits", count: 0 }
     assert_select "#submit_bar button[disabled]", /Rate everything to submit \(0\/2\)/
 
-    post suggestion_votes_path(eat), params: { rating: 4 }, as: :turbo_stream
-    assert_match "Rate everything to submit (1/2)", response.body # counter updated live
+    post suggestion_votes_path(eat), params: { rating: 4 }
+    follow_redirect! # next card, counter updated
+    assert_select "#submit_bar button[disabled]", /Rate everything to submit \(1\/2\)/
 
     patch submit_votes_event_path(@event) # not everything rated yet
     assert_not @event.voted?(@guest)
@@ -125,7 +126,10 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     post suggestion_votes_path(eat), params: { rating: 1 }
     assert_equal 4, eat.votes.find_by(user: @guest).rating
     get event_suggestions_path(@event)
-    assert_select ".star-rating-locked .star-btn[disabled]", 5 # eat tab: 1 suggestion × 5 stars
+    assert_select ".star-btn", 0 # read-only recap, even with ?card=
+    assert_select ".flash-recap div.flash-recap-row", 2
+    get event_suggestions_path(@event, kind: "eat", card: 1)
+    assert_select ".star-btn", 0
     assert_select "#submit_bar a", /Your votes are in/
 
     get event_path(@event)

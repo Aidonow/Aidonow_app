@@ -1,0 +1,72 @@
+<%# locals: event, deck, suggestion, position (1-based in its pile), total (size of the pile)
+    One flash card: rate it, the next one comes. Swipe left / right (or the buttons) to move without rating.
+    No group average: votes stay independent. %>
+<% my_vote = suggestion.vote_by(current_user) %>
+<div class="flash-card-wrap" data-controller="swipe"
+     data-action="touchstart->swipe#start touchend->swipe#end">
+  <div class="flash-progress mt-3">
+    <span><%= suggestion.kind == "eat" ? "Restaurant" : "Place to visit" %></span>
+    <span><strong><%= position %></strong> / <%= total %></span>
+  </div>
+  <div class="flash-progress-bar" role="progressbar" aria-valuemin="1" aria-valuemax="<%= total %>"
+       aria-valuenow="<%= position %>">
+    <span style="width: <%= (100.0 * position / total).round %>%"></span>
+  </div>
+
+  <article id="<%= dom_id(suggestion) %>" class="card-ad suggestion-card flash-card mt-3">
+    <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %>">
+      <span class="suggestion-emoji"><%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %></span>
+      <% if suggestion.area.present? %>
+        <span class="suggestion-area">📍 <%= suggestion.area %></span>
+      <% end %>
+    </div>
+
+    <h3 class="card-title-sm mt-3"><%= suggestion.name %></h3>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+      <% [suggestion.label, suggestion.price, suggestion.area].compact_blank.each do |tag| %>
+        <span class="chip"><%= tag %></span>
+      <% end %>
+    </div>
+
+    <% if suggestion.reasons.any? %>
+      <ul class="suggestion-reasons">
+        <% suggestion.reasons.each do |reason| %>
+          <li><%= reason %></li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <%# Stars are rendered 5 → 1 and reversed by CSS, so hovering a star lights it and the ones before it %>
+    <div class="star-rating" role="group" aria-label="Your rating">
+      <% Vote::STARS.reverse_each do |stars| %>
+        <%= button_to "★", suggestion_votes_path(suggestion), params: { rating: stars },
+                      class: "star-btn #{'filled' if my_vote && my_vote.rating >= stars}",
+                      title: pluralize(stars, "star"), aria: { label: pluralize(stars, "star"), pressed: my_vote&.rating == stars } %>
+      <% end %>
+    </div>
+
+    <div class="text-center mt-3">
+      <%= link_to "📍 View on Google Maps", suggestion.maps_url, target: "_blank", rel: "noopener", class: "btn btn-ghost btn-sm" %>
+    </div>
+  </article>
+
+  <nav class="flash-nav">
+    <% if position > 1 %>
+      <%= link_to "← Previous", event_suggestions_path(event, kind: suggestion.kind, card: position - 1),
+                  class: "btn btn-ghost btn-sm", data: { swipe_target: "previous" } %>
+    <% else %>
+      <span></span>
+    <% end %>
+    <%# End of the restaurants: on to the visits; end of the visits: the recap %>
+    <% other = deck.other_kind(suggestion.kind) %>
+    <% if position < total %>
+      <% label, target = "Next →", { kind: suggestion.kind, card: position + 1 } %>
+    <% elsif suggestion.kind == "eat" && deck.pile(other).any? %>
+      <% label, target = "Visits →", { kind: other } %>
+    <% else %>
+      <% label, target = "My ratings →", { card: "recap" } %>
+    <% end %>
+    <%= link_to label, event_suggestions_path(event, **target),
+                class: "btn btn-ghost btn-sm", data: { swipe_target: "next" } %>
+  </nav>
+</div>

@@ -15,14 +15,7 @@ class Suggestion < ApplicationRecord
     content.to_s.lines.map(&:strip).reject(&:blank?)
   end
 
-  # Group average, e.g. 4.3 — nil until someone has rated.
-  # Works in memory so `includes(:votes)` avoids one query per card.
-  def average_rating
-    return if votes.empty?
-
-    (votes.sum(&:rating).to_f / votes.size).round(1)
-  end
-
+  # Works in memory so `includes(:votes)` avoids one query per card
   def vote_by(user)
     votes.find { |v| v.user_id == user.id }
   end
