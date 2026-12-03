@@ -9,6 +9,7 @@ class ProfilesController < ApplicationController
   # Saves the name (on the user) and the profile together
   def update
     current_user.username = params[:username] if params.key?(:username)
+    current_user.avatar = params[:avatar] if params.key?(:avatar)
     saved = ActiveRecord::Base.transaction do
       (current_user.save && @profile.update(profile_params)) || raise(ActiveRecord::Rollback)
     end

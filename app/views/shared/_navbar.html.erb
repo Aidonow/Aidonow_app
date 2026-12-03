@@ -7,8 +7,8 @@
     <% if user_signed_in? %>
       <div class="d-flex align-items-center gap-3">
         <div class="dropdown">
-          <a href="#" class="avatar-initial" id="navbarDropdown" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
-            <%= current_user.initial %>
+          <a href="#" class="avatar-link" id="navbarDropdown" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+            <%= avatar(current_user) %>
           </a>
           <div class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
             <span class="dropdown-item-text caption"><%= current_user.email %></span>

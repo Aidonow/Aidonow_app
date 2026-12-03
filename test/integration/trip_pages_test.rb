@@ -15,7 +15,8 @@ class TripPagesTest < ActionDispatch::IntegrationTest
 
   test "home signed out shows sign up, no trips" do
     get root_path
-    assert_select "h1", /the group decides/
+    assert_select "h1.page-title.mb-4", /Less debating\. More departing\./
+    assert_select ".action-bar .btn-chatbot", 0
     assert_select "a", "Sign up"
     assert_select ".card-ad", 0
   end
@@ -30,6 +31,7 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     assert_select ".avatar-stack .avatar-initial", 3 # London: Lea + Hugo, Lisbon: Lea
     assert_select ".section-title", "My history"
     assert_select "a[href=?]", new_event_path
+    assert_select ".action-bar .justify-content-center a[href=?]", new_event_path, text: "+ New event"
   end
 
   test "events index route is gone" do

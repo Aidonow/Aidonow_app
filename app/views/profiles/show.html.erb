@@ -1,6 +1,6 @@
 <div class="container page">
   <div class="d-flex align-items-center gap-3 mb-2">
-    <span class="avatar-initial avatar-lg"><%= current_user.initial %></span>
+    <%= avatar(current_user, size: :lg) %>
     <div>
       <h1 class="page-title mb-0">My profile</h1>
       <span class="caption"><%= current_user.email %></span>
@@ -16,6 +16,23 @@
                        class: "form-control #{'is-invalid' if current_user.errors[:username].any?}",
                        autocomplete: "nickname", aria: { label: "Name" } %>
     <% current_user.errors.full_messages_for(:username).each do |msg| %>
+      <div class="invalid-feedback d-block"><%= msg %></div>
+    <% end %>
+
+    <h2 class="field-title">Profile picture</h2>
+    <div class="avatar-picker" role="radiogroup" aria-label="Profile picture">
+      <label class="avatar-choice" title="My initial">
+        <%= radio_button_tag :avatar, "", current_user.avatar.blank?, id: "avatar_none" %>
+        <span class="avatar-initial avatar-c<%= current_user.id % ApplicationHelper::AVATAR_COLORS %>"><%= current_user.initial %></span>
+      </label>
+      <% User::AVATARS.each do |name| %>
+        <label class="avatar-choice" title="<%= name.capitalize %>">
+          <%= radio_button_tag :avatar, name, current_user.avatar == name, id: "avatar_#{name}" %>
+          <%= image_tag "avatars/avatar-#{name}.png", alt: name.capitalize, loading: "lazy" %>
+        </label>
+      <% end %>
+    </div>
+    <% current_user.errors.full_messages_for(:avatar).each do |msg| %>
       <div class="invalid-feedback d-block"><%= msg %></div>
     <% end %>
 

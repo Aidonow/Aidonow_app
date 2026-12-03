@@ -1,10 +1,16 @@
 module ApplicationHelper
   AVATAR_COLORS = 7 # matches $avatar-colors in components/_avatar.scss
 
-  # Round avatar with the user's initial, one stable colour per user
+  # Round avatar: the picture chosen in the profile, otherwise the user's
+  # initial on one stable colour per user
   def avatar(user, size: nil, css: nil)
     classes = ["avatar-initial", "avatar-c#{user.id % AVATAR_COLORS}", ("avatar-#{size}" if size), css]
-    content_tag(:span, user.initial, class: classes.compact.join(" "), title: display_name(user))
+    if user.avatar_path
+      image_tag(user.avatar_path, class: (classes << "avatar-img").compact.join(" "),
+                                  alt: display_name(user), title: display_name(user))
+    else
+      content_tag(:span, user.initial, class: classes.compact.join(" "), title: display_name(user))
+    end
   end
 
   def display_name(user, you: false)
