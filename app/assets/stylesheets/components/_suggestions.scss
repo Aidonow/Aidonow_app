@@ -1,54 +1,144 @@
-// Vote screen — prototypes/assets/07-vote-eat.svg & 08-vote-visit.svg
+// Vote screen — a deck of cards, one suggestion at a time (deck_controller.js), then the recap
 
-.vote-tabs {
+// ---- Header: one line instead of the title, subtitle and tabs ----
+.vote-page { padding-top: .75rem; padding-bottom: 1.5rem; }
+.vote-header {
   display: flex;
-  gap: .25rem;
-  background: $surface-2;
-  border-radius: 22px;
-  padding: .3rem;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .75rem;
 }
-.vote-tab {
-  flex: 1;
-  text-align: center;
-  border-radius: 18px;
-  padding: .55rem .5rem;
+.vote-back {
+  font-size: 22px;
+  line-height: 1;
   color: $ink;
-  line-height: 1.3;
-  strong { display: block; font-size: 17px; }
-  &:hover { color: $ink; }
-  &.active { background: $surface; box-shadow: 0 1px 2px rgba($ink, .06); }
+  padding: .25rem .4rem;
+  &:hover { color: $coral; }
 }
+.vote-header-title {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+  strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.vote-header-link { white-space: nowrap; }
 
-// ---- Flash cards: one suggestion at a time, then the recap ----
-.flash-progress {
+// ---- The deck: one card on top, the next one peeking behind ----
+.deck-progress {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
   font-size: 13.5px;
   color: $muted;
-  margin-bottom: .35rem;
+  margin-bottom: .6rem;
   strong { color: $ink; }
+  > span { white-space: nowrap; }
 }
-.flash-progress-bar {
+.deck-progress-bar {
+  flex: 1;
   height: 6px;
   border-radius: 999px;
   background: $surface-2;
   overflow: hidden;
-  span { display: block; height: 100%; background: $ink; border-radius: inherit; transition: width .2s; }
-}
-.flash-card-wrap { touch-action: pan-y; } // horizontal swipes are ours, vertical scroll stays native
-.flash-card { animation: flash-card-in .2s ease-out; }
-@keyframes flash-card-in {
-  from { opacity: 0; transform: translateX(24px); }
-  to   { opacity: 1; transform: none; }
-}
-.flash-nav {
-  display: flex;
-  justify-content: space-between;
-  margin: .75rem 0 7rem; // room for the sticky submit bar
+  span { display: block; height: 100%; background: $ink; border-radius: inherit; transition: width .25s; }
 }
 
-.flash-recap-wrap { margin: 1rem 0 7rem; } // room for the sticky submit bar
+.deck-stack {
+  position: relative;
+  height: clamp(440px, calc(100dvh - 210px), 680px);
+}
+.deck-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: $surface;
+  border: 1px solid $line;
+  border-radius: 22px;
+  box-shadow: 0 8px 24px rgba($ink, .10);
+  padding: .75rem;
+  overflow: hidden;
+  touch-action: pan-y; // horizontal drags are ours, vertical scroll stays native
+  user-select: none;
+  transition: transform .25s ease, opacity .25s ease;
+}
+// Without JavaScript only the first card shows; with it, deck_controller picks the top card
+.deck-stack:not(.is-ready) .deck-card:not(:first-child) { display: none; }
+.deck-stack.is-ready .deck-card { visibility: hidden; }
+.deck-stack.is-ready .deck-card.is-top  { visibility: visible; z-index: 3; cursor: grab; }
+.deck-stack.is-ready .deck-card.is-next { visibility: visible; z-index: 2; transform: translateY(12px) scale(.95); opacity: .7; }
+.deck-card.is-dragging { transition: none; cursor: grabbing; }
+.deck-stack.is-ready .deck-card[class*="fly-"] { visibility: visible; z-index: 4; pointer-events: none; }
+
+.deck-card.fly-left  { animation: deck-fly-left .35s ease-in forwards; }
+.deck-card.fly-right { animation: deck-fly-right .35s ease-in forwards; }
+.deck-card.fly-up    { animation: deck-fly-up .35s ease-in forwards; }
+@keyframes deck-fly-left  { to { transform: translate(-140%, 40px) rotate(-18deg); opacity: 0; } }
+@keyframes deck-fly-right { to { transform: translate(140%, 40px) rotate(18deg); opacity: 0; } }
+@keyframes deck-fly-up    { to { transform: translateY(-120%) scale(.9); opacity: 0; } }
+
+// "Skip" stamp while dragging past the threshold
+.deck-stamp {
+  position: absolute;
+  top: 14px; right: 14px;
+  border: 3px solid $ink;
+  color: $ink;
+  border-radius: 10px;
+  padding: .1rem .6rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  background: rgba(#fff, .85);
+  transform: rotate(8deg);
+  opacity: 0;
+  transition: opacity .15s;
+  &::after { content: "Skip"; }
+}
+.deck-card.show-skip .deck-stamp { opacity: 1; }
+
+.deck-card .suggestion-cover { flex: 1 1 auto; min-height: 140px; height: auto; }
+.deck-card-body {
+  flex: 0 1 auto;
+  overflow-y: auto;
+  padding: .75rem .25rem 0;
+}
+.deck-maps { font-size: 20px; line-height: 1; margin-left: auto; }
+.suggestion-more {
+  summary { cursor: pointer; margin-bottom: .25rem; }
+  .suggestion-reasons { margin-bottom: .5rem; }
+}
+
+.deck-card .star-rating {
+  justify-content: center;
+  padding: .5rem 0 .25rem;
+  border-top: 1px solid $line;
+}
+.deck-card .star-btn { font-size: 44px; padding: 0 .2rem; } // easy to hit with a thumb
+
+.deck-controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: .75rem;
+  &.is-done .deck-control:not([data-deck-target="undo"]) { visibility: hidden; }
+}
+.deck-control {
+  background: $surface;
+  border: 1px solid $line;
+  border-radius: 999px;
+  padding: .45rem 1.1rem;
+  font-weight: 700;
+  color: $ink;
+  &:disabled { opacity: .4; }
+  &:not(:disabled):hover { border-color: $coral; }
+}
+
+.deck-end { text-align: center; padding: 2rem 1.25rem; }
+.deck-end-emoji { font-size: 48px; margin-bottom: .25rem; }
+
+// ---- Recap: your stars for every card ----
+.flash-recap-wrap { margin: 1rem 0 2rem; }
 .flash-recap-section + .flash-recap-section { margin-top: 1.5rem; }
+.flash-recap-actions { margin-top: 1.5rem; }
 .flash-recap {
   list-style: none;
   padding: 0;
@@ -67,8 +157,7 @@
 .flash-recap-name  { flex: 1; min-width: 0; line-height: 1.25; }
 .flash-recap-stars { color: #F5B301; white-space: nowrap; .off { color: $line; } }
 
-.suggestion-card { padding: .9rem; }
-
+// ---- Card content ----
 .suggestion-cover {
   position: relative;
   height: 150px;
@@ -91,8 +180,8 @@
 .suggestion-cover-2 { background: linear-gradient(135deg, #A7DDF1, #5C9BE0); }
 .suggestion-cover-3 { background: linear-gradient(135deg, #F1B9A7, #FF6E5A); }
 
-.suggestion-emoji { font-size: 44px; position: relative; }
-.suggestion-area {
+.suggestion-emoji { font-size: 64px; position: relative; }
+.suggestion-kind {
   position: absolute;
   left: 12px; bottom: 12px;
   background: rgba($ink, .8);
@@ -136,4 +225,3 @@
 .star-rating form:hover .star-btn,
 .star-rating form:hover ~ form .star-btn { color: #F5B301; }
 .star-rating form:hover .star-btn { transform: scale(1.12); }
-.flash-card .star-rating { justify-content: center; }

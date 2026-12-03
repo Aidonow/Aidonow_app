@@ -16,69 +16,48 @@ class SuggestionsFlowTest < ActionDispatch::IntegrationTest
     @tate = @event.suggestions.create!(name: "Tate Modern", kind: "visit", price: "Free")
   end
 
-  test "the Eat tab opens on the first unrated restaurant, one card at a time" do
+  test "one deck, the restaurants then the visits, one card on top" do
     sign_in @guest
     get event_suggestions_path(@event)
     assert_response :success
-    assert_select ".vote-tab.active strong", "🍽️ Eat"
-    assert_select ".vote-tab span", 0 # no counters in the tabs
-    assert_select ".suggestion-card", 1
-    assert_select ".suggestion-card h3", "Mezze Lane"
-    assert_select ".suggestion-reasons li", 2
-    assert_select ".flash-progress", /1\s*\/ 1/
-    assert_select "a[data-swipe-target=next][href=?]", event_suggestions_path(@event, kind: "visit"), "Visits →"
-    assert_select "a[data-swipe-target=previous]", 0
+    assert_select ".vote-tabs", 0 # no Eat / Visit tabs any more
+    assert_equal ["Mezze Lane", "Tate Modern"], css_select(".deck-card h3").map { |el| el.text.strip }
+    assert_select "#suggestion_#{@mezze.id} .suggestion-kind", "Restaurant"
+    assert_select "#suggestion_#{@tate.id} .suggestion-kind", "Place to visit"
+    assert_select "#suggestion_#{@mezze.id} .suggestion-reasons li", 2
+    assert_select ".deck-progress", /0\s*\/ 2 rated/
   end
 
-  test "the Visit tab shows the visits, with the recap after the last one" do
-    sign_in @guest
-    get event_suggestions_path(@event, kind: "visit")
-    assert_select ".vote-tab.active strong", "📍 Visit"
-    assert_select ".suggestion-card h3", "Tate Modern"
-    assert_select "a[data-swipe-target=next][href=?]", event_suggestions_path(@event, card: "recap")
-  end
-
-  test "once the restaurants are rated, the page opens on the visits" do
+  test "once the restaurants are rated, the deck starts with the visits" do
     @mezze.votes.create!(user: @guest, rating: 4)
     sign_in @guest
     get event_suggestions_path(@event)
-    assert_select ".vote-tab.active strong", "📍 Visit"
-    assert_select ".suggestion-card h3", "Tate Modern"
+    assert_equal ["Tate Modern"], css_select(".deck-card h3").map { |el| el.text.strip }
   end
 
-  test "rating the last restaurant goes to the visits, then the recap" do
+  test "without JavaScript, rating goes back to the deck, then the recap" do
     sign_in @guest
     post suggestion_votes_path(@mezze), params: { rating: 4 }
-    assert_redirected_to event_suggestions_path(@event, kind: "visit", card: 1)
+    assert_redirected_to event_suggestions_path(@event)
+    follow_redirect!
+    assert_select ".deck-card h3", "Tate Modern"
 
     post suggestion_votes_path(@tate), params: { rating: 2 }
-    assert_redirected_to event_suggestions_path(@event, card: "recap")
+    follow_redirect!
+    assert_select ".deck", 0
+    assert_select ".flash-recap li", 2
   end
 
-  test "rating moves to the next card of the same tab" do
-    @event.suggestions.create!(name: "Borough Market", kind: "eat")
-    sign_in @guest
-    post suggestion_votes_path(@mezze), params: { rating: 4 }
-    assert_redirected_to event_suggestions_path(@event, kind: "eat", card: 2)
-  end
-
-  test "the recap groups restaurants and visits, each card links back to its tab" do
+  test "the recap groups restaurants and visits, each card links to itself" do
     @mezze.votes.create!(user: @guest, rating: 4)
     sign_in @guest
-    get event_suggestions_path(@event, card: "recap")
-    assert_select ".vote-tabs", 0 # no Eat / Visit bar on the recap
+    get event_suggestions_path(@event, view: "recap")
+    assert_select ".vote-tabs", 0
     assert_select "#recap_eat h2", /Restaurants.*1\/1 rated/m
     assert_select "#recap_visit h2", /Places to visit.*0\/1 rated/m
     assert_select "#recap_eat #suggestion_#{@mezze.id} .flash-recap-stars[aria-label=?]", "4 stars"
     assert_select "#recap_visit #suggestion_#{@tate.id} .status-no", "Not rated"
-    assert_select "#recap_visit a.flash-recap-row[href=?]", event_suggestions_path(@event, kind: "visit", card: 1)
-  end
-
-  test "changing a rating once everything is rated goes back to the recap" do
-    @tate.votes.create!(user: @guest, rating: 3)
-    sign_in @guest
-    post suggestion_votes_path(@mezze), params: { rating: 5 }
-    assert_redirected_to event_suggestions_path(@event, card: "recap")
+    assert_select "#recap_visit a.flash-recap-row[href=?]", event_suggestions_path(@event, start: @tate.id)
   end
 
   test "outsider cannot see suggestions or vote" do
@@ -103,7 +82,7 @@ class SuggestionsFlowTest < ActionDispatch::IntegrationTest
     end
     assert_equal 2, @mezze.votes.last.rating
 
-    get event_suggestions_path(@event, kind: "eat", card: 1)
+    get event_suggestions_path(@event, start: @mezze.id)
     assert_select "#suggestion_#{@mezze.id} .star-btn", 5
     assert_select "#suggestion_#{@mezze.id} .star-btn.filled", 2
   end
@@ -112,10 +91,10 @@ class SuggestionsFlowTest < ActionDispatch::IntegrationTest
     @mezze.votes.create!(user: @org, rating: 5)
     @mezze.votes.create!(user: @guest, rating: 4)
     sign_in @guest
-    get event_suggestions_path(@event, kind: "eat", card: 1)
+    get event_suggestions_path(@event, start: @mezze.id)
     assert_no_match(/4\.5|\d ratings/, css_select(".page").text)
     assert_select ".rating-summary", 0
-    get event_suggestions_path(@event, card: "recap")
+    get event_suggestions_path(@event, view: "recap")
     assert_no_match(/4\.5|\d ratings/, css_select(".page").text)
     assert_select "#suggestion_#{@mezze.id} .flash-recap-stars[aria-label=?]", "4 stars" # only my own stars
   end
@@ -161,7 +140,7 @@ class SuggestionsGenerationTest < ActionDispatch::IntegrationTest
     assert_equal "ready", @event.reload.suggestions_status
 
     follow_redirect!
-    assert_select ".suggestion-card h3", "Mezze Lane"
+    assert_select ".deck-card h3", "Mezze Lane"
     assert_select "button", { text: /Ask the AI/, count: 0 }
   end
 

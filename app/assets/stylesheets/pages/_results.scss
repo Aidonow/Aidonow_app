@@ -246,23 +246,36 @@ $results-card-shadow:   4px 4px 0 $ink;
     > li + li { margin-top: 14px; }
   }
 
-  // Étape : [heure] [vignette emoji] [n° + nom / détails]
+  // Étape :
+  //   [vignette] [heure        ]
+  //              [n° + nom     ]
+  //              [créneau, prix]
+  //   [description + note sur toute la largeur]
+  // L'heure n'a plus de colonne dédiée : le nom et la description
+  // récupèrent cette largeur et partent plus à gauche.
   .results-step {
     display: grid;
     grid-template-columns: 34px minmax(0, 1fr);
+    grid-template-areas:
+      "icon head"
+      "details details";
     align-items: center;
     column-gap: 12px;
   }
 
-  // Avec horaires : colonne d'heure à gauche, comme le prototype
-  .results-steps.is-timed .results-step {
-    grid-template-columns: 44px 34px minmax(0, 1fr);
-  }
+  .results-step-icon    { grid-area: icon; }
+  .results-step-head    { grid-area: head; min-width: 0; }
+  .results-step-details { grid-area: details; min-width: 0; margin-top: 2px; }
+  .results-step-body    { min-width: 0; } // ancien partial _step (non rendu)
 
+  // Horaire : juste sous la date du jour, au-dessus du nom
   .results-step-time {
+    display: block;
+    margin-bottom: 2px;
     color: $muted;
     font-size: 12.5px;
     font-weight: 700;
+    line-height: 1.2;
   }
 
   .results-step-icon {
@@ -281,8 +294,6 @@ $results-card-shadow:   4px 4px 0 $ink;
   @each $color in $results-tile-colors {
     .results-step-icon-#{index($results-tile-colors, $color) - 1} { background-color: $color; }
   }
-
-  .results-step-body { min-width: 0; }
 
   .results-step-title {
     display: flex;
@@ -312,7 +323,7 @@ $results-card-shadow:   4px 4px 0 $ink;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: $ink;
-    font-size: 14.5px;
+    font-size: 18px;
     font-weight: 700;
     text-decoration: none;
     &:hover, &:focus-visible { color: $coral; }
@@ -344,7 +355,7 @@ $results-card-shadow:   4px 4px 0 $ink;
   .results-travel {
     position: relative;
     margin: 6px 0 -4px;
-    padding: 4px 0 4px 46px; // texte aligné sur le nom
+    padding: 4px 0 4px 46px; // texte aligné sur le nom (34px vignette + 12px)
     color: $muted;
     font-size: 12px;
 
@@ -359,8 +370,6 @@ $results-card-shadow:   4px 4px 0 $ink;
       background-color: $line;
     }
   }
-
-  .results-steps.is-timed .results-travel { padding-left: 102px; &::before { left: 4px; } }
 
   .results-unrated {
     margin: 12px 0 0;
@@ -380,10 +389,10 @@ $results-card-shadow:   4px 4px 0 $ink;
   // Description de l'IA ("📍 200 m from Tate Modern"), une raison par ligne
   .results-step-desc {
     list-style: none;
-    margin: 4px 0 0;
+    margin: 6px 0 0;
     padding: 0;
     color: $ink;
-    font-size: 12px;
+    font-size: 16px;
     line-height: 1.4;
 
     li + li { margin-top: 2px; }
@@ -421,6 +430,38 @@ $results-card-shadow:   4px 4px 0 $ink;
     padding-top: 18px;
     border-top: 1px solid $line;
     .results-day-title { color: $ink; }
+
+    // Titre cliquable (details/summary) : replié par défaut
+    summary.results-day-header {
+      align-items: center;
+      margin-bottom: 0;
+      padding: 6px 0;
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+
+      &::-webkit-details-marker { display: none; }
+      &::marker { content: ""; }
+      &:focus-visible { outline: 2px solid $coral; outline-offset: 2px; border-radius: 6px; }
+    }
+
+    // Petite flèche : pointe vers le bas une fois ouvert
+    .results-extras-arrow {
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      margin-right: 4px;
+      border-right: 2px solid $muted;
+      border-bottom: 2px solid $muted;
+      transform: rotate(-45deg);
+      transition: transform 0.2s ease;
+    }
+
+    .results-extras-toggle[open] {
+      summary.results-day-header { margin-bottom: 14px; }
+      .results-extras-arrow { transform: rotate(45deg); }
+    }
   }
 
   // ---------------------------------------------------------
