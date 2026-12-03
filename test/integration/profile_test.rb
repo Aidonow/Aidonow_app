@@ -16,7 +16,7 @@ class ProfileTest < ActionDispatch::IntegrationTest
     get profile_path
     assert_response :success
     assert_select "h1", "My profile"
-    assert_equal ["Name", "Food", "Interests", "Budget", "My constraints"], css_select(".field-title").map(&:text)
+    assert_equal ["Name", "Profile picture", "Food", "Interests", "Budget", "My constraints"], css_select(".field-title").map(&:text)
     assert_select ".dropdown-menu a[href=?]", profile_path
   end
 
@@ -44,6 +44,31 @@ class ProfileTest < ActionDispatch::IntegrationTest
     get edit_event_preference_path(@event)
     titles = css_select(".field-title").map { |n| n.text.squish }
     assert_equal ["Food", "Interests", "Budget", "Extra details for this trip"], titles.first(4)
+  end
+
+  test "choosing an avatar shows it on the profile and in the navbar" do
+    sign_in @lea
+    get profile_path
+    assert_select "input[name=avatar]", User::AVATARS.size + 1
+    assert_select "#avatar_none[checked]"
+
+    patch profile_path, params: { avatar: "surfeur", preference: { budgets: "$$" } }
+    assert_redirected_to root_path
+    assert_equal "surfeur", @lea.reload.avatar
+
+    get profile_path
+    assert_select "#avatar_surfeur[checked]"
+    assert_select "#navbarDropdown img.avatar-img[src*=?]", "avatar-surfeur"
+
+    patch profile_path, params: { avatar: "", preference: { budgets: "$$" } }
+    assert_nil @lea.reload.avatar, "back to the initial"
+  end
+
+  test "an unknown avatar is refused" do
+    sign_in @lea
+    patch profile_path, params: { avatar: "../secret", preference: { budgets: "$$" } }
+    assert_response :unprocessable_entity
+    assert_nil @lea.reload.avatar
   end
 
   test "invalid budget re-renders" do

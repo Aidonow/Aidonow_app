@@ -1,24 +1,10 @@
 <div class="container page">
   <div class="text-center">
-    <h1 class="page-title mt-4" style="font-size: 44px; letter-spacing: -1.6px;">
-      <span class="brand-ai">AI</span> suggests,<br>the group decides.
+    <h1 class="page-title mt-4 mb-4" style="font-size: 44px; letter-spacing: -1.6px;">
+      <span class="brand-ai">Less</span> debating. <span class="brand-ai">More</span> departing.
     </h1>
 
-    <div class="mb-3">
-      <%= link_to "https://trip-chatbot-7c8e98292082.herokuapp.com/",
-                  target: "_blank", rel: "noopener noreferrer",
-                  class: "btn btn-chatbot btn-lg d-inline-flex align-items-center gap-2" do %>
-        <%= image_tag "aido_on_plane.png", alt: "", width: 32, height: 32 %>
-        Find a destination with our chatbot
-      <% end %>
     </div>
-    </div>
-    <% if user_signed_in? %>
-      <div class="container text-center">
-        <%= link_to "+ New event", new_event_path, class: "btn btn-primary btn-lg" %>
-      </div>
-    <% end %>
-
   <% if user_signed_in? %>
     <% if @upcoming.any? %>
       <h2 class="section-title">Coming up</h2>
@@ -45,5 +31,8 @@
 
 <% if user_signed_in? %>
   <div class="action-bar">
+    <div class="container d-flex justify-content-center">
+      <%= link_to "+ New event", new_event_path, class: "btn btn-primary btn-lg w-100" %>
+    </div>
   </div>
 <% end %>

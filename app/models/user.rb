@@ -11,7 +11,13 @@ class User < ApplicationRecord
   has_one :profile, -> { where(event_id: nil) }, class_name: "Preference"
   has_many :votes, dependent: :destroy
 
+  # Pictures the user can pick in their profile: app/assets/images/avatars/avatar-<name>.png
+  AVATARS = %w[citadine enfant nomade photographe plagiste plongeur
+               polaire randonneuse routard safari senior surfeur].freeze
+
   validates :username, presence: true, length: { maximum: 30 }
+  validates :avatar, inclusion: { in: AVATARS }, allow_blank: true
+  before_validation { self.avatar = avatar.presence }
   before_validation { self.username = username.to_s.strip }
 
   # Invite autocomplete: matches the start of the name or of the email
@@ -36,6 +42,10 @@ class User < ApplicationRecord
     User.where(id: Event.where(id: my_trips).select(:user_id))
         .or(User.where(id: Invitation.where(event_id: my_trips, status: "accepted").select(:user_id)))
         .where.not(id: id)
+  end
+
+  def avatar_path
+    "avatars/avatar-#{avatar}.png" if AVATARS.include?(avatar)
   end
 
   def initial
