@@ -51,7 +51,9 @@ Rails.application.configure do
   config.cache_store = :memory_store # no separate cache database on Heroku
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
-  config.active_job.queue_adapter = :async # runs jobs inside the web dyno (no queue database on Heroku)
+  # Solid Queue, tables in the main database (Heroku has a single database).
+  # Runs inside Puma when SOLID_QUEUE_IN_PUMA=true (see config/puma.rb).
+  config.active_job.queue_adapter = :solid_queue
 
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.

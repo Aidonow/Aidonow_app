@@ -1,36 +1,36 @@
-<%# Live updates: this page refreshes itself when the event changes (Event#refresh_pages) %>
+<%# Live updates: this page refreshes itself when the event changes (Event#refresh_pages).
+    The deck is data-turbo-permanent, so a refresh never resets it in the middle of a swipe. %>
 <%= turbo_stream_from @event %>
+<%# The deck keeps its state in the page: never show an old copy from Turbo's cache %>
+<% turbo_exempts_page_from_cache %>
 
-<div class="container page">
-  <%= link_to "← #{@event.title}", event_path(@event), class: "caption d-inline-block mb-2" %>
-  <h1 class="page-title">The AI’s suggestions</h1>
-  <% counts = @event.suggestion_counts %>
-  <p class="page-subtitle">
-    <% if counts.any? %>
-      <%= pluralize(counts.fetch("eat", 0), "restaurant") %> and <%= pluralize(counts.fetch("visit", 0), "place") %>
-      meet everyone’s constraints.
-    <% else %>
-      The AI suggests places in <%= @event.destination %> that fit everyone’s preferences.
+<div class="container page vote-page">
+  <header class="vote-header">
+    <%= link_to "←", event_path(@event), class: "vote-back", aria: { label: "Back to #{@event.title}" } %>
+    <div class="vote-header-title">
+      <strong><%= @event.title %></strong>
+      <span class="caption">
+        <% if @event.vote_open? %>
+          Vote closes in <%= distance_of_time_in_words_to_now(@event.vote_deadline) %> · anonymous
+        <% elsif @event.vote_closed? %>
+          The vote is closed
+        <% else %>
+          Votes are anonymous
+        <% end %>
+      </span>
+    </div>
+    <% if @cards %>
+      <%= link_to "My ratings", event_suggestions_path(@event, view: "recap"), class: "caption vote-header-link" %>
     <% end %>
-  </p>
+  </header>
 
   <%= render "suggestions/ai_panel", event: @event %>
 
   <% if @suggestions.any? %>
-    <% if @position %>
-      <%= render "suggestions/tabs", event: @event, kind: @kind %>
-      <div class="text-end mt-2">
-        <%= link_to "See my ratings", event_suggestions_path(@event, card: "recap"), class: "caption" %>
-      </div>
-      <% pile = @deck.pile(@kind) %>
-      <%= render "suggestions/card", event: @event, deck: @deck, suggestion: pile[@position - 1],
-                                     position: @position, total: pile.size %>
+    <% if @cards %>
+      <%= render "suggestions/deck", event: @event, deck: @deck, cards: @cards, single: @single %>
     <% else %>
       <%= render "suggestions/recap", event: @event, deck: @deck, locked: @locked %>
     <% end %>
   <% end %>
 </div>
-
-<% if @suggestions.any? %>
-  <%= render "suggestions/submit_bar", event: @event %>
-<% end %>

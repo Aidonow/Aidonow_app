@@ -1,0 +1,46 @@
+<%# locals: event, deck, cards, single — the cards to rate, stacked (the first one on top).
+    single: one card opened from the recap, to change its stars.
+    Tap a star: the card flies away and the vote is sent in the background (deck_controller.js).
+    Swipe without rating: the card goes to the back of the deck. ↺ brings the last card back.
+    Without JavaScript the stars are plain forms and the page shows the next card. %>
+<div id="deck_<%= event.id %>_<%= single ? cards.first.id : "all" %>" class="deck"
+     data-turbo-permanent data-controller="deck"
+     data-deck-rated-value="<%= deck.rated_count %>" data-deck-total-value="<%= deck.size %>">
+  <div class="deck-progress" aria-live="polite">
+    <span><strong data-deck-target="count"><%= deck.rated_count %></strong> / <%= deck.size %> rated</span>
+    <div class="deck-progress-bar"><span data-deck-target="bar" style="width: <%= (100.0 * deck.rated_count / deck.size).round %>%"></span></div>
+  </div>
+
+  <div class="deck-stack" data-deck-target="stack">
+    <% cards.each do |suggestion| %>
+      <%= render "suggestions/card", suggestion: suggestion %>
+    <% end %>
+  </div>
+
+  <div class="deck-controls" data-deck-target="controls">
+    <button type="button" class="deck-control" data-deck-target="undo" data-action="deck#undo" disabled>↺ Undo</button>
+    <% unless single %>
+      <button type="button" class="deck-control" data-action="deck#skip">Skip →</button>
+    <% end %>
+  </div>
+
+  <div class="deck-end card-ad" data-deck-target="end" hidden>
+    <% if single %>
+      <p class="deck-end-emoji">✓</p>
+      <h2 class="card-title-sm">Rating saved</h2>
+      <%= link_to "Back to my ratings", event_suggestions_path(event, view: "recap"), class: "btn btn-primary w-100 py-2 mt-2" %>
+    <% else %>
+      <p class="deck-end-emoji">🎉</p>
+      <h2 class="card-title-sm">Everything is rated!</h2>
+      <p class="caption">You can still change your stars until you submit.</p>
+      <% if event.vote_launched? %>
+        <%= button_to "Submit my votes", submit_votes_event_path(event), method: :patch,
+                      class: "btn btn-primary w-100 py-2 mt-2",
+                      form: { data: { turbo_confirm: "Submit your votes? You won't be able to change your stars afterwards." } } %>
+      <% else %>
+        <%= link_to "Back to the trip", event_path(event), class: "btn btn-primary w-100 py-2 mt-2" %>
+      <% end %>
+      <%= link_to "See my ratings", event_suggestions_path(event, view: "recap"), class: "btn btn-ghost w-100 py-2 mt-2" %>
+    <% end %>
+  </div>
+</div>

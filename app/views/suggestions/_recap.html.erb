@@ -10,7 +10,7 @@
         <span class="caption flash-recap-count"><%= deck.rated_count(kind) %>/<%= pile.size %> rated</span>
       </h2>
       <ul class="flash-recap">
-        <% pile.each_with_index do |suggestion, i| %>
+        <% pile.each do |suggestion| %>
           <% rating = suggestion.vote_by(current_user)&.rating %>
           <% row = capture do %>
             <span class="flash-recap-emoji"><%= suggestion.emoji.presence || (kind == "eat" ? "🍽️" : "📍") %></span>
@@ -28,11 +28,26 @@
             <% if locked %>
               <div class="flash-recap-row"><%= row %></div>
             <% else %>
-              <%= link_to row, event_suggestions_path(event, kind: kind, card: i + 1), class: "flash-recap-row" %>
+              <%= link_to row, event_suggestions_path(event, start: suggestion.id), class: "flash-recap-row" %>
             <% end %>
           </li>
         <% end %>
       </ul>
     </section>
   <% end %>
+
+  <div class="flash-recap-actions">
+    <% if event.voted?(current_user) && !event.vote_closed? %>
+      <%= link_to "✓ Your votes are in · Back to the trip", event_path(event), class: "btn btn-ghost w-100 py-2" %>
+    <% elsif locked || !event.vote_launched? %>
+      <%= link_to "Back to the trip", event_path(event), class: "btn btn-primary w-100 py-2" %>
+    <% elsif deck.all_rated? %>
+      <%= button_to "Submit my votes", submit_votes_event_path(event), method: :patch,
+                    class: "btn btn-primary w-100 py-2",
+                    form: { data: { turbo_confirm: "Submit your votes? You won't be able to change your stars afterwards." } } %>
+    <% else %>
+      <%= link_to "Rate the rest (#{deck.rated_count}/#{deck.size})", event_suggestions_path(event),
+                  class: "btn btn-primary w-100 py-2" %>
+    <% end %>
+  </div>
 </div>
