@@ -1,7 +1,9 @@
+<%# Pop-up messages, at the top of the screen (mobile first). They hide by themselves (flash_controller.js). %>
 <div class="flashes">
   <% { notice: "info", alert: "warning" }.each do |key, style| %>
     <% if flash[key] %>
-      <div class="alert alert-<%= style %> alert-dismissible fade show" role="alert">
+      <div class="alert alert-<%= style %> alert-dismissible fade show" role="alert"
+           data-controller="flash" data-flash-delay-value="<%= key == :alert ? 6000 : 4000 %>">
         <%= flash[key] %>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
       </div>

@@ -103,20 +103,20 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "ready")
     sign_in @guest
 
-    get event_suggestions_path(@event)
-    assert_select "a", { text: "Go to visits", count: 0 }
-    assert_select "#submit_bar button[disabled]", /Rate everything to submit \(0\/2\)/
+    get event_suggestions_path(@event, view: "recap")
+    assert_select ".flash-recap-actions a", "Rate the rest (0/2)"
+    assert_select ".flash-recap-actions button", 0
 
     post suggestion_votes_path(eat), params: { rating: 4 }
     follow_redirect! # next card, counter updated
-    assert_select "#submit_bar button[disabled]", /Rate everything to submit \(1\/2\)/
+    assert_select ".deck-progress", /1\s*\/ 2 rated/
 
     patch submit_votes_event_path(@event) # not everything rated yet
     assert_not @event.voted?(@guest)
 
     post suggestion_votes_path(visit), params: { rating: 2 }
     get event_suggestions_path(@event)
-    assert_select "#submit_bar button", "Submit my votes"
+    assert_select ".flash-recap-actions button", "Submit my votes"
 
     patch submit_votes_event_path(@event)
     assert_redirected_to event_path(@event)
@@ -126,11 +126,11 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     post suggestion_votes_path(eat), params: { rating: 1 }
     assert_equal 4, eat.votes.find_by(user: @guest).rating
     get event_suggestions_path(@event)
-    assert_select ".star-btn", 0 # read-only recap, even with ?card=
+    assert_select ".star-btn", 0 # read-only recap, even with ?start=
     assert_select ".flash-recap div.flash-recap-row", 2
-    get event_suggestions_path(@event, kind: "eat", card: 1)
+    get event_suggestions_path(@event, start: eat.id)
     assert_select ".star-btn", 0
-    assert_select "#submit_bar a", /Your votes are in/
+    assert_select ".flash-recap-actions a", /Your votes are in/
 
     get event_path(@event)
     assert_select "div.person-status.status-ok", "Voted"

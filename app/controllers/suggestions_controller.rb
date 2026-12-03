@@ -1,16 +1,17 @@
 class SuggestionsController < ApplicationController
   before_action :set_event
 
-  # GET /events/:event_id/suggestions?kind=eat|visit&card=3   or   ?card=recap
-  # Flash cards, one pile per tab (Eat / Visit), in the order of the trip's schedule.
-  # Without ?card: the first card the user hasn't rated yet.
+  # GET /events/:event_id/suggestions               the deck: every card not rated yet
+  # GET /events/:event_id/suggestions?view=recap    your stars for every card
+  # GET /events/:event_id/suggestions?start=42      just that card, to change its stars (from the recap)
+  # The recap also shows when everything is rated or the votes are locked.
   def index
     authorize @event, :show? # only participants see the suggestions
 
     @suggestions = policy_scope(@event.ordered_suggestions).includes(:votes).to_a
     @deck = FlashCards.new(@suggestions, current_user)
     @locked = @event.vote_closed? || @event.voted?(current_user)
-    @kind, @position = current_card
+    @cards = cards_to_show
   end
 
   # POST /events/:event_id/suggestions — asks the AI for new suggestions
@@ -31,20 +32,14 @@ class SuggestionsController < ApplicationController
     @event = Event.find(params[:event_id])
   end
 
-  # [kind, 1-based position in its pile]; position nil → the recap
-  def current_card
-    kind = Suggestion::KINDS.include?(params[:kind]) ? params[:kind] : nil
-    return [kind, nil] if @locked || params[:card] == "recap"
+  # The cards of the deck; nil → the recap
+  def cards_to_show
+    return if @locked || params[:view] == "recap"
 
-    if kind
-      pile = @deck.pile(kind)
-      return [kind, nil] if pile.empty?
-      return [kind, params[:card].to_i.clamp(1, pile.size)] if params[:card].present?
+    card = @deck.find(params[:start]) if params[:start].present?
+    @single = card.present?
+    return [card] if card
 
-      return [kind, @deck.first_unrated(kind) || 1]
-    end
-
-    start = @deck.start
-    start ? [start[:kind], start[:card]] : [nil, nil]
+    @deck.unrated_cards.presence
   end
 end
