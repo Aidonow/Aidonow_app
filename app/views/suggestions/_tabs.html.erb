@@ -1,8 +1,0 @@
-<%# Eat / Visit switch — the progress is on the card itself, no counters here %>
-<div id="suggestion_tabs" class="vote-tabs">
-  <% { "eat" => "🍽️ Eat", "visit" => "📍 Visit" }.each do |key, label| %>
-    <%= link_to event_suggestions_path(event, kind: key), class: "vote-tab #{'active' if key == kind}" do %>
-      <strong><%= label %></strong>
-    <% end %>
-  <% end %>
-</div>
