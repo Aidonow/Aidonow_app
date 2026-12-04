@@ -35,7 +35,13 @@ port ENV.fetch("PORT", 3000)
 plugin :tmp_restart
 
 # Run the Solid Queue supervisor inside of Puma for single-server deployments.
-plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
+if ENV["SOLID_QUEUE_IN_PUMA"]
+  plugin :solid_queue
+  # Threads inside the Puma process instead of 4 forked processes (supervisor, worker,
+  # dispatcher, scheduler): a Basic dyno has 512 MB and the forks pushed it to ~730 MB (R14).
+  # Works with Puma in single mode (WEB_CONCURRENCY=0), see docs/heroku-deploy.md.
+  solid_queue_mode :async
+end
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.

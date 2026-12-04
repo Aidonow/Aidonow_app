@@ -16,11 +16,11 @@ Note pour déployer AIdonow sur Heroku. Dans les commandes, remplace `trip-chatb
 | Variable | Obligatoire | Rôle |
 |---|---|---|
 | `SOLID_QUEUE_IN_PUMA` | oui (`true`) | Lance Solid Queue dans Puma. Sans elle, **aucun job ne s'exécute** : les suggestions restent bloquées en « generating ». |
+| `WEB_CONCURRENCY` | oui (`0`) | Puma en un seul process. Solid Queue tourne en threads dans ce process (`solid_queue_mode :async`) : avec des process en plus, le dyno Basic (512 Mo) dépasse sa mémoire (erreur R14) et les jobs plantent. |
 | `OPENAI_API_KEY` | oui | Clé de l'API OpenAI. |
 | `SECRET_KEY_BASE` ou `RAILS_MASTER_KEY` | oui (l'une des deux) | Clé secrète de Rails (sessions, cookies). Le buildpack Ruby de Heroku définit normalement `SECRET_KEY_BASE` tout seul. `RAILS_MASTER_KEY` n'est utile que pour lire `config/credentials.yml.enc`, que l'app n'utilise pas pour l'instant. |
 | `OPENAI_MODEL` | non | Modèle OpenAI (par défaut `gpt-5-mini`). |
 | `OPENAI_REASONING_EFFORT` | non | Effort de raisonnement (par défaut `minimal`). |
-| `JOB_CONCURRENCY` | non | Nombre de process de jobs (par défaut 1). |
 
 Vérifier ce qui est défini :
 

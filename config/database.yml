@@ -87,14 +87,11 @@ test:
 production:
   primary: &primary_production
     <<: *default
+    # Puma threads + Solid Queue threads (async mode in Puma, see config/puma.rb)
+    max_connections: <%= ENV.fetch("DB_POOL") { 10 } %>
     database: aidonow_app_production
     username: aidonow_app
     password: <%= ENV["AIDONOW_APP_DATABASE_PASSWORD"] %>
-  cache:
-    <<: *primary_production
-    database: aidonow_app_production_cache
-    migrations_paths: db/cache_migrate
-  cable:
-    <<: *primary_production
-    database: aidonow_app_production_cable
-    migrations_paths: db/cable_migrate
+  # Heroku has a single database (DATABASE_URL feeds "primary" only).
+  # Cache is in memory and solid_cable / solid_queue tables live in primary,
+  # so no other databases here: otherwise db:migrate tries to reach them and fails.
