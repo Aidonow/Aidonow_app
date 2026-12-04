@@ -83,6 +83,22 @@ $results-card-shadow:   4px 4px 0 $ink;
       transform: rotate(-2.5deg);
       transform-origin: left center;
 
+      // Effet "tampon" à l'ouverture de la page : la bulle tombe de haut,
+      // s'écrase, rebondit légèrement puis se pose (voir @keyframes plus bas)
+      animation: results-stamp .6s cubic-bezier(.3, 0, .4, 1) .15s both;
+
+      // Onde de choc au moment de l'impact
+      &::before {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border: 3px solid $ink;
+        border-radius: 28px;
+        opacity: 0;
+        pointer-events: none;
+        animation: results-stamp-ring .5s ease-out .45s both;
+      }
+
       // Queue de la bulle (carré pivoté, bords ink en bas/droite)
       &::after {
         content: "";
@@ -604,6 +620,43 @@ $results-card-shadow:   4px 4px 0 $ink;
 }
 
 // =========================================================
+// Animation "tampon" de la bulle "Plan decided!"
+// =========================================================
+
+// Grosse et transparente au-dessus de la page, sans ombre (en l'air),
+// écrasement à l'impact, petit rebond, puis position finale (-2.5°)
+@keyframes results-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.6) rotate(-14deg);
+    box-shadow: 0 0 0 $ink;
+  }
+  45% {
+    opacity: 1;
+    transform: scale(.9) rotate(-1deg);
+    box-shadow: 1px 1px 0 $ink;
+  }
+  65% {
+    transform: scale(1.06) rotate(-3.5deg);
+    box-shadow: 6px 6px 0 $ink;
+  }
+  82% {
+    transform: scale(.98) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-2.5deg);
+    box-shadow: $results-bubble-shadow;
+  }
+}
+
+// Contour qui s'élargit et s'efface après l'impact
+@keyframes results-stamp-ring {
+  0%   { opacity: .5; transform: scale(1); }
+  100% { opacity: 0;  transform: scale(1.25, 1.6); }
+}
+
+// =========================================================
 // Responsive
 // =========================================================
 
@@ -656,4 +709,7 @@ $results-card-shadow:   4px 4px 0 $ink;
 // Respect des préférences d'accessibilité
 @media (prefers-reduced-motion: reduce) {
   .results-page .results-btn { transition: none; }
+
+  .results-page .results-heading h1,
+  .results-page .results-heading h1::before { animation: none; }
 }
