@@ -22,6 +22,8 @@
       <p class="caption">No past trips yet.</p>
     <% end %>
   <% else %>
+    <%= render "pages/how_it_works" %>
+
     <div class="d-flex gap-2 justify-content-center">
       <%= link_to "Sign up", new_user_registration_path, class: "btn btn-primary btn-lg px-4" %>
       <%= link_to "Log in", new_user_session_path, class: "btn btn-ghost btn-lg px-4" %>

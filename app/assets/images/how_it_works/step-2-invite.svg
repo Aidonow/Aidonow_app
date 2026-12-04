@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" role="img" aria-label="Invite friends">
+  <circle cx="100" cy="82" r="70" fill="#DDF5EE"/>
+  <!-- phone -->
+  <rect x="78" y="30" width="56" height="104" rx="12" fill="#14283C"/>
+  <rect x="74" y="26" width="56" height="104" rx="12" fill="#FFFFFF" stroke="#14283C" stroke-width="4"/>
+  <rect x="94" y="32" width="16" height="4" rx="2" fill="#14283C"/>
+  <!-- link card -->
+  <rect x="82" y="52" width="40" height="30" rx="8" fill="#FF6E5A" stroke="#14283C" stroke-width="3"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round">
+    <path d="M97 70 l-3 3 a5 5 0 0 1 -7 -7 l3 -3"/>
+    <path d="M107 64 l3 -3 a5 5 0 0 0 -7 -7 l-3 3"/>
+    <line x1="97" y1="67" x2="104" y2="60"/>
+  </g>
+  <rect x="82" y="90" width="40" height="6" rx="3" fill="#EADCCF"/>
+  <rect x="82" y="102" width="28" height="6" rx="3" fill="#EADCCF"/>
+  <!-- friends -->
+  <g stroke="#14283C" stroke-width="3">
+    <circle cx="40" cy="62" r="16" fill="#2F6FB5"/>
+    <circle cx="40" cy="56" r="6" fill="#FFF8F2"/>
+    <path d="M30 72 a10 8 0 0 1 20 0" fill="#FFF8F2"/>
+    <circle cx="160" cy="54" r="16" fill="#7C4DDB"/>
+    <circle cx="160" cy="48" r="6" fill="#FFF8F2"/>
+    <path d="M150 64 a10 8 0 0 1 20 0" fill="#FFF8F2"/>
+    <circle cx="164" cy="112" r="16" fill="#13866A"/>
+    <circle cx="164" cy="106" r="6" fill="#FFF8F2"/>
+    <path d="M154 122 a10 8 0 0 1 20 0" fill="#FFF8F2"/>
+  </g>
+  <g fill="none" stroke="#14283C" stroke-width="2.5" stroke-dasharray="4 5" stroke-linecap="round">
+    <path d="M56 64 Q66 66 72 70"/>
+    <path d="M132 62 Q140 58 144 56"/>
+    <path d="M132 100 Q142 106 148 108"/>
+  </g>
+</svg>

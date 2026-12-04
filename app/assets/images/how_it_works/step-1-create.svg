@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" role="img" aria-label="Create a trip">
+  <circle cx="100" cy="82" r="70" fill="#FCEDE1"/>
+  <!-- calendar -->
+  <rect x="52" y="52" width="96" height="84" rx="12" fill="#14283C"/>
+  <rect x="48" y="48" width="96" height="84" rx="12" fill="#FFFFFF" stroke="#14283C" stroke-width="4"/>
+  <path d="M48 60a12 12 0 0 1 12-12h72a12 12 0 0 1 12 12v12H48z" fill="#FF6E5A" stroke="#14283C" stroke-width="4"/>
+  <line x1="70" y1="40" x2="70" y2="56" stroke="#14283C" stroke-width="5" stroke-linecap="round"/>
+  <line x1="122" y1="40" x2="122" y2="56" stroke="#14283C" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#EADCCF">
+    <rect x="60" y="84" width="14" height="12" rx="3"/><rect x="82" y="84" width="14" height="12" rx="3"/>
+    <rect x="104" y="84" width="14" height="12" rx="3"/><rect x="60" y="106" width="14" height="12" rx="3"/>
+    <rect x="126" y="106" width="0" height="0"/>
+  </g>
+  <rect x="126" y="84" width="14" height="12" rx="3" fill="#FFD84D" stroke="#14283C" stroke-width="2.5"/>
+  <rect x="82" y="106" width="36" height="12" rx="3" fill="#FF6E5A" stroke="#14283C" stroke-width="2.5"/>
+  <!-- plane -->
+  <path d="M22 50 C 40 30, 70 22, 100 24" fill="none" stroke="#14283C" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"/>
+  <g transform="translate(150 22) rotate(-12)">
+    <path d="M-26 4 L22 -2 Q30 0 22 4 L-26 10 Z" fill="#FFFFFF" stroke="#14283C" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-2 2 L-16 -16 L-6 -16 L12 0 Z" fill="#FF6E5A" stroke="#14283C" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-2 8 L-14 24 L-4 24 L12 6 Z" fill="#FF6E5A" stroke="#14283C" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-24 5 L-30 -6 L-22 -6 L-16 4 Z" fill="#FF6E5A" stroke="#14283C" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>
