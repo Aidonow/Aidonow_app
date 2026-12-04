@@ -1,0 +1,27 @@
+<%# Guest-only diagram: the 5 steps from idea to decided plan %>
+<% steps = [
+  { image: "how_it_works/step-1-create.svg",      title: "Create a trip",     text: "Pick the dates and the budget." },
+  { image: "how_it_works/step-2-invite.svg",      title: "Invite friends",    text: "Share one link with the group." },
+  { image: "how_it_works/step-3-preferences.svg", title: "Share preferences", text: "Each one says what they love… or not." },
+  { image: "how_it_works/step-4-suggest.svg",     title: "Aido suggests",     text: "Our AI proposes places that fit everyone." },
+  { image: "how_it_works/step-5-vote.svg",        title: "Vote & go",         text: "The group votes, the plan is decided." }
+] %>
+
+<section class="how-it-works" aria-labelledby="how-it-works-title">
+  <h2 id="how-it-works-title" class="section-title text-center">How it works</h2>
+
+  <ol class="hiw-steps">
+    <% steps.each_with_index do |step, i| %>
+      <li class="hiw-step">
+        <div class="hiw-visual">
+          <%= image_tag step[:image], alt: "", class: "hiw-img", width: 200, height: 160, loading: "lazy" %>
+          <span class="hiw-num"><%= i + 1 %></span>
+        </div>
+        <div class="hiw-body">
+          <div class="hiw-title"><%= step[:title] %></div>
+          <div class="hiw-text"><%= step[:text] %></div>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+</section>

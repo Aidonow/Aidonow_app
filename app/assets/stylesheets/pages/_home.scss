@@ -20,3 +20,75 @@
   &:hover { transform: translateY(-1px); }
   img { flex-shrink: 0; }
 }
+
+// ---- "How it works" diagram (guests only) ----
+// Vertical list on mobile (image left, text right), horizontal row from md up.
+.how-it-works { margin: 1rem 0 2rem; }
+
+.hiw-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.hiw-step {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: $surface;
+  border: 1.5px solid $line;
+  border-radius: 20px;
+  padding: .6rem 1rem .6rem .6rem;
+}
+
+.hiw-visual {
+  position: relative;
+  flex-shrink: 0;
+  width: 110px;
+}
+
+.hiw-img { display: block; width: 100%; height: auto; }
+
+.hiw-num {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: $ink;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.hiw-title { font-weight: 800; font-size: 15px; color: $ink; }
+.hiw-text  { font-size: 13px; color: $muted; line-height: 1.35; }
+
+@include media-breakpoint-up(md) {
+  .hiw-steps {
+    flex-direction: row;
+    align-items: stretch;
+    gap: .6rem;
+  }
+
+  .hiw-step {
+    flex: 1 1 0;
+    flex-direction: column;
+    text-align: center;
+    gap: .35rem;
+    padding: .6rem .6rem 1rem;
+  }
+
+  .hiw-visual { width: 100%; }
+}
+
+// Wide screens: let the 5 columns breathe beyond the 720px page
+@include media-breakpoint-up(lg) {
+  .how-it-works { margin-inline: -4rem; }
+}

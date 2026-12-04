@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" role="img" aria-label="Aido suggests places">
+  <circle cx="100" cy="82" r="70" fill="#FFF3C2"/>
+  <!-- folded map -->
+  <path d="M40 46 l38 -12 l44 12 l38 -12 v86 l-38 12 l-44 -12 l-38 12z" fill="#14283C" transform="translate(4 4)"/>
+  <path d="M40 46 l38 -12 l44 12 l38 -12 v86 l-38 12 l-44 -12 l-38 12z" fill="#FFFFFF" stroke="#14283C" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M78 34 v86 M122 46 v86" stroke="#14283C" stroke-width="2.5"/>
+  <path d="M78 34 l44 12 v86 l-44 -12z" fill="#DDF5EE"/>
+  <path d="M78 34 v86 M122 46 v86" stroke="#14283C" stroke-width="2.5"/>
+  <path d="M40 46 l38 -12 l44 12 l38 -12 v86 l-38 12 l-44 -12 l-38 12z" fill="none" stroke="#14283C" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M54 110 Q 80 70 100 96 T 146 64" fill="none" stroke="#FF6E5A" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>
+  <!-- pins -->
+  <g stroke="#14283C" stroke-width="3" stroke-linejoin="round">
+    <path d="M100 98 c-10 -12 -14 -18 -14 -24 a14 14 0 0 1 28 0 c0 6 -4 12 -14 24z" fill="#FF6E5A"/>
+    <circle cx="100" cy="74" r="5" fill="#FFFFFF"/>
+    <path d="M146 66 c-7 -8 -10 -12 -10 -17 a10 10 0 0 1 20 0 c0 5 -3 9 -10 17z" fill="#FFD84D"/>
+    <path d="M54 112 c-7 -8 -10 -12 -10 -17 a10 10 0 0 1 20 0 c0 5 -3 9 -10 17z" fill="#14936D"/>
+  </g>
+  <!-- sparkles -->
+  <g fill="#FFD84D" stroke="#14283C" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M30 26 q3 10 12 12 q-9 2 -12 12 q-3 -10 -12 -12 q9 -2 12 -12z"/>
+    <path d="M172 104 q2 7 9 9 q-7 2 -9 9 q-2 -7 -9 -9 q7 -2 9 -9z"/>
+  </g>
+</svg>
