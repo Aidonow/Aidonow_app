@@ -11,6 +11,6 @@ development:
 test:
   <<: *default
 
+# No separate cache database on Heroku (production uses memory_store, see production.rb)
 production:
-  database: cache
   <<: *default
