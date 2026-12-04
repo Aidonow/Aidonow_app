@@ -1,26 +1,39 @@
-<h2>Sign up</h2>
-
-<%= simple_form_for(resource, as: resource_name, url: registration_path(resource_name)) do |f| %>
-  <%= f.error_notification %>
-
-  <div class="form-inputs">
-    <%= f.input :username, label: "Name", required: true, autofocus: true,
-                input_html: { autocomplete: "nickname", maxlength: 30 } %>
-    <%= f.input :email,
-                required: true,
-                input_html: { autocomplete: "email" }%>
-    <%= f.input :password,
-                required: true,
-                hint: ("#{@minimum_password_length} characters minimum" if @minimum_password_length),
-                input_html: { autocomplete: "new-password" } %>
-    <%= f.input :password_confirmation,
-                required: true,
-                input_html: { autocomplete: "new-password" } %>
+<div class="container page auth-page">
+  <div class="text-center mb-4">
+    <h1 class="page-title">Join the <span class="brand-ai">crew</span>.</h1>
+    <p class="page-subtitle mb-0">Create your account and start planning trips together.</p>
   </div>
 
-  <div class="form-actions">
-    <%= f.button :submit, "Sign up" %>
-  </div>
-<% end %>
+  <div class="card-ad auth-card">
+    <%= simple_form_for(resource, as: resource_name, url: registration_path(resource_name)) do |f| %>
+      <%= f.error_notification %>
 
-<%= render "devise/shared/links" %>
+      <div class="form-inputs">
+        <%= f.input :username, label: "Name", required: true, autofocus: true,
+                    placeholder: "Your name",
+                    input_html: { autocomplete: "nickname", maxlength: 30 } %>
+        <%= f.input :email,
+                    required: true,
+                    placeholder: "you@example.com",
+                    input_html: { autocomplete: "email" } %>
+        <%= f.input :password,
+                    required: true,
+                    placeholder: "••••••••",
+                    hint: ("#{@minimum_password_length} characters minimum" if @minimum_password_length),
+                    input_html: { autocomplete: "new-password" } %>
+        <%= f.input :password_confirmation,
+                    required: true,
+                    placeholder: "••••••••",
+                    input_html: { autocomplete: "new-password" } %>
+      </div>
+
+      <div class="form-actions mt-2">
+        <%= f.button :submit, "Sign up", class: "btn btn-primary btn-lg w-100" %>
+      </div>
+    <% end %>
+  </div>
+
+  <p class="text-center mt-4 auth-footer">
+    Already have an account? <%= link_to "Log in", new_session_path(resource_name) %>
+  </p>
+</div>
