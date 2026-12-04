@@ -24,7 +24,7 @@ class EventPolicy < ApplicationPolicy
 
   # A member submits their votes once they have rated every suggestion
   def submit_votes?
-    record.vote_open? && record.preferences.exists?(user: user) &&
+    record.vote_open? && record.shared_preferences.exists?(user: user) &&
       !record.voted?(user) && record.rated_everything?(user)
   end
 

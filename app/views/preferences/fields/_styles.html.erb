@@ -1,0 +1,9 @@
+<%# Food & drinks or Activities chips, only on an event's preference (not in the profile).
+    locals: preference, field (:eat_styles / :activity_styles), options (Preference::EAT_STYLES / ACTIVITY_STYLES) %>
+<div class="chip-group">
+  <% options.each do |key, label| %>
+    <%= render "preferences/fields/check_chip", field: field, key: key, id: "#{field}_#{key}",
+               label: label, checked: preference.public_send(field).include?(key) %>
+  <% end %>
+  <%= hidden_field_tag "preference[#{field}][]", "", id: nil %>
+</div>

@@ -1,9 +1,38 @@
-<%# locals: f %>
-<div class="chip-group">
+<%# locals: f — one budget: a $ / $$ / $$$ chip (range underneath) or an exact amount.
+    "+" works like Food and Interests: type the amount ("1 500 000"), pick the currency, Add → a selected chip.
+    The exact chip is a 4th radio of the same group (value ""), so choosing it unselects the $ chips. %>
+<% preference = f.object %>
+<% exact = preference.budget_amount.present? %>
+<div class="budget-options" data-controller="budget-amount">
+  <%= f.hidden_field :budget_amount, value: preference.budget_amount, id: nil, data: { budget_amount_target: "amountField" } %>
+  <%= f.hidden_field :budget_currency, value: preference.budget_currency, id: nil, data: { budget_amount_target: "currencyField" } %>
+
   <% Preference::BUDGETS.each_with_index do |budget, i| %>
-    <span class="chip-radio">
-      <%= f.radio_button :budgets, budget, id: "budget_#{i}" %>
-      <label for="budget_<%= i %>" class="chip chip-option px-3"><%= budget %></label>
-    </span>
+    <div class="budget-option">
+      <span class="chip-radio">
+        <%= f.radio_button :budgets, budget, id: "budget_#{i}", checked: !exact && preference.budgets == budget,
+                           data: { action: "change->budget-amount#pickLevel" } %>
+        <label for="budget_<%= i %>" class="chip chip-option px-3"><%= budget %></label>
+      </span>
+      <small class="budget-range"><%= Preference::BUDGET_RANGES[budget] %></small>
+    </div>
   <% end %>
+
+  <span class="chip-radio" data-budget-amount-target="exactChip" <%= "hidden" unless exact %>>
+    <%= radio_button_tag "preference[budgets]", "", exact, id: "budget_exact" %>
+    <label for="budget_exact" class="chip chip-option px-3" title="Tap to change"
+           data-budget-amount-target="exactLabel" data-action="click->budget-amount#edit"><%= preference.exact_budget %></label>
+  </span>
+
+  <button type="button" class="chip chip-add" data-budget-amount-target="button" data-action="budget-amount#open"
+          aria-label="Type an exact budget" title="Type an exact budget" <%= "hidden" if exact %>>+</button>
+  <span class="chip-add-form" data-budget-amount-target="form" hidden>
+    <input type="text" inputmode="numeric" autocomplete="off" placeholder="Max / person"
+           class="chip-add-input budget-exact-amount" aria-label="Exact budget, max per person"
+           data-budget-amount-target="amount" data-action="input->budget-amount#format keydown->budget-amount#key">
+    <%= select_tag nil, options_for_select(Preference::CURRENCIES.keys, preference.budget_currency || "USD"),
+                   class: "chip-add-input budget-exact-currency", aria: { label: "Currency" },
+                   data: { budget_amount_target: "currency", action: "keydown->budget-amount#key" } %>
+    <button type="button" class="chip chip-ink" data-action="budget-amount#add">Add</button>
+  </span>
 </div>

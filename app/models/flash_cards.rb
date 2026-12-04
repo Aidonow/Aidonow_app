@@ -1,4 +1,4 @@
-# One user's voting deck: a single pile of cards, the restaurants then the places to visit,
+# One user's voting deck: a single pile of cards, the restaurants then the activities,
 # each in the order of the trip's schedule.
 #
 #   deck = FlashCards.new(event.ordered_suggestions.includes(:votes).to_a, current_user)
@@ -9,7 +9,7 @@ class FlashCards
     @user = user
   end
 
-  # Restaurants first, then places to visit
+  # Restaurants first, then activities
   def cards
     Suggestion::KINDS.flat_map { |kind| pile(kind) }
   end

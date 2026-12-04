@@ -3,23 +3,19 @@
 <% my_invitation = event.invitations.find { |i| i.user == current_user } %>
 <%= link_to event_path(event), class: "#{hero ? 'card-hero' : 'card-ad'} mb-3 text-decoration-none" do %>
   <div class="d-flex justify-content-between align-items-start">
-    <span class="caption">
-      <% if event.organizer?(current_user) %>
-        Organised by you
-      <% else %>
-        Invited by <%= display_name(event.user) %>
-      <% end %>
-    </span>
     <% if my_invitation&.pending? %>
       <span class="chip chip-coral">New invite</span>
     <% end %>
+    <span class="card-organizer ms-auto">
+      <span class="caption">by</span>
+      <%= avatar(event.user, size: :sm) %>
+    </span>
   </div>
   <div class="<%= hero ? 'card-hero-title' : 'card-title-sm' %>"><%= event.title %></div>
-  <div class="text-secondary mb-2" style="font-size: 14px;">
-    <% if hero %>
-      <%= trip_dates(event) %>
-    <% else %>
-      <%= [trip_duration(event)].compact.join(", ") %>
+  <div class="card-dates mb-2">
+    <%= trip_days(event) %>
+    <% if (duration = trip_duration(event)) %>
+      <p class="text-secondary"><%= duration %></p>
     <% end %>
   </div>
   <div class="avatar-stack">

@@ -39,6 +39,18 @@ class ProfileTest < ActionDispatch::IntegrationTest
     assert_select "#budget_1[checked]"
   end
 
+  test "the profile's exact budget is saved and copied into a new trip preference" do
+    sign_in @lea
+    patch profile_path, params: { preference: { budgets: "", budget_amount: "35", budget_currency: "EUR" } }
+    assert_redirected_to root_path
+    assert_equal "35 EUR", @lea.reload.profile.exact_budget
+
+    get edit_event_preference_path(@event)
+    assert_select "#budget_exact[checked]"
+    assert_select "label[for=budget_exact]", "35 EUR"
+    assert_select "input[type=hidden][name='preference[budget_currency]'][value=EUR]"
+  end
+
   test "trip preferences show the same sections in the same order" do
     sign_in @lea
     get edit_event_preference_path(@event)

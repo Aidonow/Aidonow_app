@@ -13,22 +13,22 @@ class SuggestionsFlowTest < ActionDispatch::IntegrationTest
     @mezze = @event.suggestions.create!(name: "Mezze Lane", kind: "eat", emoji: "🧆", label: "Lebanese",
                                         price: "£", area: "Bankside",
                                         content: "📍 200 m from Tate Modern\n🌱 Vegetarian options")
-    @tate = @event.suggestions.create!(name: "Tate Modern", kind: "visit", price: "Free")
+    @tate = @event.suggestions.create!(name: "Tate Modern", kind: "activity", price: "Free")
   end
 
-  test "one deck, the restaurants then the visits, one card on top" do
+  test "one deck, the restaurants then the activities, one card on top" do
     sign_in @guest
     get event_suggestions_path(@event)
     assert_response :success
-    assert_select ".vote-tabs", 0 # no Eat / Visit tabs any more
+    assert_select ".vote-tabs", 0 # no Eat / Activity tabs any more
     assert_equal ["Mezze Lane", "Tate Modern"], css_select(".deck-card h3").map { |el| el.text.strip }
     assert_select "#suggestion_#{@mezze.id} .suggestion-kind", "Restaurant"
-    assert_select "#suggestion_#{@tate.id} .suggestion-kind", "Place to visit"
+    assert_select "#suggestion_#{@tate.id} .suggestion-kind", "Activity"
     assert_select "#suggestion_#{@mezze.id} .suggestion-reasons li", 2
     assert_select ".deck-progress", /0\s*\/ 2 rated/
   end
 
-  test "once the restaurants are rated, the deck starts with the visits" do
+  test "once the restaurants are rated, the deck starts with the activities" do
     @mezze.votes.create!(user: @guest, rating: 4)
     sign_in @guest
     get event_suggestions_path(@event)
@@ -48,16 +48,16 @@ class SuggestionsFlowTest < ActionDispatch::IntegrationTest
     assert_select ".flash-recap li", 2
   end
 
-  test "the recap groups restaurants and visits, each card links to itself" do
+  test "the recap groups restaurants and activities, each card links to itself" do
     @mezze.votes.create!(user: @guest, rating: 4)
     sign_in @guest
     get event_suggestions_path(@event, view: "recap")
     assert_select ".vote-tabs", 0
     assert_select "#recap_eat h2", /Restaurants.*1\/1 rated/m
-    assert_select "#recap_visit h2", /Places to visit.*0\/1 rated/m
+    assert_select "#recap_activity h2", /Activities.*0\/1 rated/m
     assert_select "#recap_eat #suggestion_#{@mezze.id} .flash-recap-stars[aria-label=?]", "4 stars"
-    assert_select "#recap_visit #suggestion_#{@tate.id} .status-no", "Not rated"
-    assert_select "#recap_visit a.flash-recap-row[href=?]", event_suggestions_path(@event, start: @tate.id)
+    assert_select "#recap_activity #suggestion_#{@tate.id} .status-no", "Not rated"
+    assert_select "#recap_activity a.flash-recap-row[href=?]", event_suggestions_path(@event, start: @tate.id)
   end
 
   test "outsider cannot see suggestions or vote" do

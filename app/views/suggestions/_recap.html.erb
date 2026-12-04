@@ -1,7 +1,7 @@
-<%# locals: event, deck, locked — your stars for every card, Restaurants then Places to visit.
+<%# locals: event, deck, locked — your stars for every card, Restaurants then Activities.
     Tap one to change it (until submitted). No group average here either: votes stay independent. %>
 <div class="flash-recap-wrap">
-  <% { "eat" => "🍽️ Restaurants", "visit" => "📍 Places to visit" }.each do |kind, title| %>
+  <% { "eat" => "🍽️ Restaurants", "activity" => "🎯 Activities" }.each do |kind, title| %>
     <% pile = deck.pile(kind) %>
     <% next if pile.empty? %>
     <section class="flash-recap-section" id="recap_<%= kind %>">

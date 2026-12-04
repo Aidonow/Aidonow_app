@@ -1,5 +1,5 @@
 class Suggestion < ApplicationRecord
-  KINDS = %w[eat visit].freeze
+  KINDS = %w[eat activity].freeze
 
   belongs_to :event
   has_many :votes, dependent: :destroy
@@ -7,8 +7,8 @@ class Suggestion < ApplicationRecord
   validates :name, presence: true
   validates :kind, inclusion: { in: KINDS }
 
-  scope :eat,   -> { where(kind: "eat") }
-  scope :visit, -> { where(kind: "visit") }
+  scope :eat,      -> { where(kind: "eat") }
+  scope :activity, -> { where(kind: "activity") }
 
   # The AI's reasons, one per line ("📍 200 m from Tate Modern")
   def reasons

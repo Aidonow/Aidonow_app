@@ -33,9 +33,9 @@ class ResultPlanBuilderTest < ActiveSupport::TestCase
   end
 
   test "fills each day's slots with the best places, day after day" do
-    place("Museum", "visit", 5)
-    place("Park", "visit", 4)
-    place("Market", "visit", 3)
+    place("Museum", "activity", 5)
+    place("Park", "activity", 4)
+    place("Market", "activity", 3)
     place("Pizza", "eat", 5)
     place("Tacos", "eat", 4)
     place("Ramen", "eat", 3)
@@ -49,10 +49,20 @@ class ResultPlanBuilderTest < ActiveSupport::TestCase
     assert_equal [1, 2, 3, 4, 5, 6], days.flat_map(&:steps).map(&:number)
   end
 
+  test "only uses the slots of the kinds the organizer wants" do
+    @event.update!(kinds: %w[eat])
+    place("Pizza", "eat", 5)
+    place("Tacos", "eat", 4)
+
+    days = plan.days
+    assert_equal %w[Lunch Dinner], days[0].steps.map { |s| s.slot[:label] }
+    assert_equal %w[Pizza Tacos], names(days[0].steps)
+  end
+
   test "respects the arrival and return times" do
     @event.update!(time_from: Time.zone.local(2027, 11, 13, 12, 37), time_to: Time.zone.local(2027, 11, 14, 14, 0))
-    place("Museum", "visit", 5)
-    place("Park", "visit", 4)
+    place("Museum", "activity", 5)
+    place("Park", "activity", 4)
     place("Pizza", "eat", 5)
     place("Tacos", "eat", 4)
 
@@ -77,7 +87,7 @@ class ResultPlanBuilderTest < ActiveSupport::TestCase
   end
 
   test "links walking directions instead of inventing a duration" do
-    place("Museum", "visit", 5)
+    place("Museum", "activity", 5)
     place("Pizza", "eat", 5)
 
     day = plan.days.first

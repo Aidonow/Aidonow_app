@@ -19,7 +19,7 @@
       <div class="invalid-feedback d-block"><%= msg %></div>
     <% end %>
 
-    <h2 class="field-title">Profile picture</h2>
+    <h2 class="field-title mt-2">Profile picture</h2>
     <div class="avatar-picker" role="radiogroup" aria-label="Profile picture">
       <label class="avatar-choice" title="My initial">
         <%= radio_button_tag :avatar, "", current_user.avatar.blank?, id: "avatar_none" %>

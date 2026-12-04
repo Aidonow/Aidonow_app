@@ -22,6 +22,7 @@ def seed_trip(organizer, destination:, from:, to:, guests:, title: nil)
   # Event defaults a blank title to the destination, so look it up the same way
   event = organizer.events.find_or_create_by!(destination: destination, title: title.presence || destination) do |e|
     e.category = "trip"
+    e.kinds = Event::KINDS.keys
     e.time_from = from
     e.time_to = to
   end

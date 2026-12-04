@@ -6,7 +6,7 @@
          data-action="pointerdown->deck#dragStart">
   <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %>">
     <span class="suggestion-emoji"><%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %></span>
-    <span class="suggestion-kind"><%= suggestion.kind == "eat" ? "Restaurant" : "Place to visit" %></span>
+    <span class="suggestion-kind"><%= suggestion.kind == "eat" ? "Restaurant" : "Activity" %></span>
     <span class="deck-stamp" aria-hidden="true"></span>
   </div>
 

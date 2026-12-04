@@ -19,7 +19,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "shows the plan day by day at the deadline, even if not everyone voted" do
-    rate("Tate Modern", "visit", @tom, 5, emoji: "🏛️", label: "Museum", price: "Free", area: "Bankside",
+    rate("Tate Modern", "activity", @tom, 5, emoji: "🏛️", label: "Museum", price: "Free", area: "Bankside",
                                           content: "📍 On the river\n🎨 Matches culture")
     rate("Mezze Lane", "eat", @tom, 4, label: "Lebanese", price: "£", area: "Bankside")
 

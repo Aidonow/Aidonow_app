@@ -11,7 +11,7 @@ class CustomChoicesTest < ActionDispatch::IntegrationTest
   test "each section has a + button and a chip template" do
     get profile_path
     assert_select "[data-controller=chip-adder]", 3
-    assert_select "button.chip-add", 3
+    assert_select "button.chip-add", 4 # + the budget's exact amount
     assert_select "template[data-chip-adder-target=template]", 3
   end
 

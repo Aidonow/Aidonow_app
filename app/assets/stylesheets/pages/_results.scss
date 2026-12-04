@@ -205,7 +205,7 @@ $results-card-shadow:   4px 4px 0 $ink;
 
   // ---------------------------------------------------------
   // Programme : une section = un bloc de type "journée" du prototype
-  // (aujourd'hui "Where to eat" / "What to visit", demain un jour daté)
+  // (aujourd'hui "Where to eat" / "What to do", demain un jour daté)
   // ---------------------------------------------------------
   .results-day {
     & + .results-day { margin-top: 24px; }

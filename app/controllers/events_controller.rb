@@ -5,7 +5,7 @@ class EventsController < ApplicationController
     @organizer = policy(@event).destroy?
     @invitations = @event.invitations.includes(:user).order(:created_at)
     @my_invitation = @invitations.find { |i| i.user == current_user }
-    @my_preference = @event.preferences.find_by(user: current_user)
+    @my_preference = @event.shared_preferences.find_by(user: current_user)
   end
 
   def new
@@ -65,6 +65,6 @@ class EventsController < ApplicationController
   end
 
   def event_params
-    params.require(:event).permit(:title, :category, :destination, :time_from, :time_to)
+    params.require(:event).permit(:title, :category, :destination, :time_from, :time_to, kinds: [])
   end
 end

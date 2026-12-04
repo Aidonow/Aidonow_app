@@ -3,13 +3,18 @@
     <h1 class="page-title mt-4 mb-4" style="font-size: 44px; letter-spacing: -1.6px;">
       <span class="brand-ai">Less</span> debating. <span class="brand-ai">More</span> departing.
     </h1>
-
-    </div>
+  </div>
   <% if user_signed_in? %>
+    <%= link_to profile_path, class: "home-me" do %>
+      <%= avatar(current_user, size: :xl) %>
+      <span class="home-me-name"><%= display_name(current_user) %></span>
+      <span class="caption">My profile</span>
+    <% end %>
+
     <% if @upcoming.any? %>
       <h2 class="section-title">Coming up</h2>
       <% @upcoming.each_with_index do |event, i| %>
-        <%= render "events/card", event: event%>
+        <%= render "events/card", event: event %>
       <% end %>
     <% end %>
 
