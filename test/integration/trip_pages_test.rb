@@ -19,16 +19,28 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     assert_select ".action-bar .btn-chatbot", 0
     assert_select "a", "Sign up"
     assert_select ".card-ad", 0
+    assert_select "a.home-me", 0
   end
 
   test "home lists upcoming trips and history, with a new trip button" do
     sign_in @org
     get root_path
     assert_response :success
+    assert_select "a.home-me[href=?]", profile_path do
+      assert_select ".avatar-xl[title=Lea]"
+      assert_select ".home-me-name", "Lea"
+      assert_select ".caption", "My profile"
+    end
     assert_select ".section-title", "Coming up"
     assert_select ".card-ad .card-title-sm", "London"
     assert_select ".card-ad .card-title-sm", "Lisbon"
     assert_select ".avatar-stack .avatar-initial", 3 # London: Lea + Hugo, Lisbon: Lea
+    assert_select ".card-ad .card-organizer", 2 do
+      assert_select ".caption", "by"
+      assert_select ".avatar-initial[title=Lea]"
+    end
+    assert_select ".card-ad .card-dates", /→/ # trip dates on every card
+    assert_select ".card-ad .card-dates", text: / am| pm/, count: 0 # no hours
     assert_select ".section-title", "My history"
     assert_select "a[href=?]", new_event_path
     assert_select ".action-bar .justify-content-center a[href=?]", new_event_path, text: "+ New event"
@@ -53,8 +65,12 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     get new_event_path
     assert_response :success
     assert_select "[data-controller=trip-duration]"
-    post events_path, params: { event: { destination: "Paris", category: "hangout", time_from: 2.days.from_now } }
+    assert_select "input[type=checkbox][name='event[kinds][]'][value=eat][checked]"
+    assert_select "input[type=checkbox][name='event[kinds][]'][value=activity][checked]"
+    post events_path, params: { event: { destination: "Paris", category: "hangout", time_from: 2.days.from_now,
+                                         kinds: ["", "eat"] } }
     assert_equal "Paris", Event.order(:id).last.title
+    assert_equal %w[eat], Event.order(:id).last.kinds
     follow_redirect!
     assert_select ".section-title", "Group members"
   end

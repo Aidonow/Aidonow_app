@@ -61,4 +61,18 @@
       <% end %>
     </div>
   </div>
+
+  <div class="mb-3">
+    <span class="form-label d-block mb-2">What are you up for?</span>
+    <%= hidden_field_tag "event[kinds][]", "", id: nil %><%# unchecking both still sends the field %>
+    <div class="d-flex gap-2">
+      <% Event::KINDS.each do |kind, label| %>
+        <span class="chip-check">
+          <%= check_box_tag "event[kinds][]", kind, event.wants?(kind), id: "event_kinds_#{kind}" %>
+          <label for="event_kinds_<%= kind %>" class="chip chip-option"><%= label %></label>
+        </span>
+      <% end %>
+    </div>
+    <%= f.error :kinds, class: "invalid-feedback d-block" %>
+  </div>
 <% end %>

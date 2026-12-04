@@ -11,7 +11,7 @@
       <%= link_to "Join", edit_event_preference_path(@event), class: "btn btn-primary px-4" %>
     </div>
   <% else %>
-    <p class="caption mb-1"><%= @event.category.capitalize %> · <%= trip_duration(@event) %></p>
+    <p class="caption mb-1"><%= [@event.category.capitalize, *@event.kinds.map { |k| Event::KINDS[k] }, trip_duration(@event)].join(" · ") %></p>
     <div class="d-flex justify-content-between align-items-start gap-2">
       <h1 class="page-title"><%= @event.title %></h1>
       <% if policy(@event).edit? %>

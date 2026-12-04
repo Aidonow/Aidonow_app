@@ -4,16 +4,58 @@ class Preference < ApplicationRecord
   CONSTRAINTS = { "dog" => "🐶 Bringing my dog", "wheelchair" => "♿ Wheelchair access",
                   "kids" => "🧒 With children" }.freeze
   BUDGETS = %w[$ $$ $$$].freeze
+  # Shown under each budget chip (per person, per meal or activity)
+  BUDGET_RANGES = { "$" => "$0–20", "$$" => "$20–40", "$$$" => "> $40" }.freeze
+  # Exact budget ("+" button): the main currencies of the world, code => "symbol name"
+  CURRENCIES = {
+    "USD" => "$ US dollar", "EUR" => "€ Euro", "GBP" => "£ British pound", "CHF" => "CHF Swiss franc",
+    "CAD" => "C$ Canadian dollar", "AUD" => "A$ Australian dollar", "NZD" => "NZ$ New Zealand dollar",
+    "JPY" => "¥ Japanese yen", "CNY" => "¥ Chinese yuan", "KRW" => "₩ South Korean won", "HKD" => "HK$ Hong Kong dollar",
+    "SGD" => "S$ Singapore dollar", "THB" => "฿ Thai baht", "VND" => "₫ Vietnamese dong", "IDR" => "Rp Indonesian rupiah",
+    "INR" => "₹ Indian rupee", "AED" => "AED UAE dirham", "TRY" => "₺ Turkish lira", "MAD" => "MAD Moroccan dirham",
+    "ZAR" => "R South African rand", "EGP" => "E£ Egyptian pound", "MXN" => "MX$ Mexican peso", "BRL" => "R$ Brazilian real",
+    "ARS" => "AR$ Argentine peso", "SEK" => "kr Swedish krona", "NOK" => "kr Norwegian krone", "DKK" => "kr Danish krone",
+    "PLN" => "zł Polish złoty", "CZK" => "Kč Czech koruna", "HUF" => "Ft Hungarian forint"
+  }.freeze
+  BUDGET_AMOUNT_MAX = 9_999_999_999 # 10 digits, for currencies like VND or IDR
+  # Rough value of 1 unit in US dollars (late 2025), only to find the lowest budget of a group
+  # and its $ level — never shown as a price. Update now and then; volatile ones (ARS, TRY, EGP) drift fast.
+  USD_RATES = {
+    "USD" => 1.0, "EUR" => 1.08, "GBP" => 1.27, "CHF" => 1.13, "CAD" => 0.73, "AUD" => 0.66, "NZD" => 0.6,
+    "JPY" => 0.0067, "CNY" => 0.14, "KRW" => 0.00073, "HKD" => 0.128, "SGD" => 0.75, "THB" => 0.029,
+    "VND" => 0.00004, "IDR" => 0.000062, "INR" => 0.012, "AED" => 0.272, "TRY" => 0.029, "MAD" => 0.1,
+    "ZAR" => 0.054, "EGP" => 0.02, "MXN" => 0.055, "BRL" => 0.18, "ARS" => 0.001, "SEK" => 0.095,
+    "NOK" => 0.093, "DKK" => 0.145, "PLN" => 0.25, "CZK" => 0.043, "HUF" => 0.0027
+  }.freeze
+  # Highest price per person of each $ level, in US dollars ($$$ has no ceiling)
+  BUDGET_CEILINGS_USD = { "$" => 20, "$$" => 40, "$$$" => Float::INFINITY }.freeze
   # Food chips: first the type of food, then cuisines of the world
   FOOD_TYPES = { "fastfood" => "🍔 Fast food", "vegetarian" => "🌱 Vegetarian", "traditional" => "🍲 Traditional", "Halal"=> "🕌 Halal", "vegan" => "🥗 Vegan", "pizzeria" => "🍕 Pizzeria","kebab" => "🥙 Kebab", "tapas" => "🍤 Tapas","bbq" => "🍖 BBQ",
                  "steakhouse" => "🥩 Steakhouse", "seafood" => "🦞 Seafood", "streetfood" => "🌯 Street food" }.freeze
-  FOOD_CUISINES = { "french" => "🥐 French", "italian" => "🍝 Italian", "japanese" => "🍣 Japanese",
-                    "chinese" => "🥟 Chinese", "korean" => "🥢 Korean", "indian" => "🍛 Indian",
-                    "lebanese" => "🧆 Lebanese", "mexican" => "🌮 Mexican", "british" => "🥧 British" }.freeze
+  # "Local cuisine" = the destination's own cuisine, whatever the city
+  FOOD_CUISINES = { "local" => "📍 Local cuisine", "french" => "🥐 French", "italian" => "🍝 Italian",
+                    "british" => "🥧 British", "spanish" => "🥘 Spanish", "portuguese" => "🐟 Portuguese",
+                    "japanese" => "🍣 Japanese", "chinese" => "🥟 Chinese", "korean" => "🥢 Korean",
+                    "vietnamese" => "🍜 Vietnamese", "thai" => "🍛 Thai", "moroccan" => "🫖 Moroccan",
+                    "lebanese" => "🧆 Lebanese", "mexican" => "🌮 Mexican" }.freeze
   FOODS = FOOD_TYPES.merge(FOOD_CUISINES).freeze
   FOOD_CHOICES = %w[like avoid].freeze
   INTERESTS = { "culture" => "🏛️ Culture", "nature" => "🌳 Nature", "foodie" => "🧀 Foodie",
                 "terrace" => "☀️ Terrace", "nightlife" => "🌙 Nightlife", "shopping" => "🛍️ Shopping" }.freeze
+
+  # Chosen per event (not in the profile): what kind of places to eat & drink, what kind of activities.
+  # Fast food and street food are not styles: they are already food chips of the profile (like / avoid).
+  EAT_STYLES = { "restaurant" => "🍽️ Restaurant", "brasserie" => "🥂 Brasserie / Bistro", "fine_dining" => "✨ Fine dining",
+                 "cafe" => "🥐 Café & bakery", "brunch" => "🍳 Brunch", "takeaway" => "🥡 Take away",
+                 "bar_pub" => "🍺 Bar / Pub", "cocktail_bar" => "🍸 Cocktail & wine bar",
+                 "desserts" => "🍦 Desserts & ice cream" }.freeze
+  ACTIVITY_STYLES = { "museums" => "🏛️ Museums & galleries", "landmarks" => "🏰 Landmarks & history",
+                      "nature" => "🌳 Parks & nature", "viewpoints" => "🌅 Viewpoints", "walks" => "🚶 Walks & tours",
+                      "shopping" => "🛍️ Shopping & markets", "shows" => "🎭 Shows & concerts",
+                      "sports" => "⚽ Sports & outdoor", "games" => "🎳 Games & fun", "wellness" => "🧖 Wellness",
+                      "workshops" => "🎨 Workshops & classes" }.freeze
+  # The style list for each kind of suggestion (see Event::KINDS)
+  STYLES = { "eat" => [:eat_styles, EAT_STYLES], "activity" => [:activity_styles, ACTIVITY_STYLES] }.freeze
 
   belongs_to :user
   belongs_to :event, optional: true # no event = the user's profile (defaults for every trip)
@@ -21,19 +63,35 @@ class Preference < ApplicationRecord
   # Stored as JSON in string columns
   serialize :constraints, coder: JSON, type: Array
   serialize :interests,   coder: JSON, type: Array
+  serialize :eat_styles,      coder: JSON, type: Array
+  serialize :activity_styles, coder: JSON, type: Array
   serialize :foods,       coder: JSON, type: Hash # { "japanese" => "like", "korean" => "avoid" }
 
   before_validation :clean_choices
 
   validates :user_id, uniqueness: { scope: :event_id }
+
+  scope :shared, -> { where(shared: true) }
   validates :budgets, inclusion: { in: BUDGETS }, allow_blank: true
+  validates :budget_amount, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: BUDGET_AMOUNT_MAX },
+                            allow_nil: true
+  validates :budget_currency, inclusion: { in: CURRENCIES.keys }, if: :budget_amount
 
   # Readable details for the AI prompt (labels without emoji)
   def prompt_details
     label = ->(options, keys) { keys.map { |k| Preference.name_for(options, k) }.join(", ") }
-    { "Likes" => label.(FOODS, liked_foods), "Avoids" => label.(FOODS, avoided_foods),
-      "Interests" => label.(INTERESTS, interests), "Constraints" => label.(CONSTRAINTS, constraints),
-      "Budget" => budgets, "Personal note" => notes }.compact_blank
+    { "Likes" => liked_foods.map { |k| food_name_for_ai(k) }.join(", "), "Avoids" => label.(FOODS, avoided_foods),
+      "Interests" => label.(INTERESTS, interests),
+      "Food & drinks" => (label.(EAT_STYLES, eat_styles) if wants?("eat")),
+      "Activities" => (label.(ACTIVITY_STYLES, activity_styles) if wants?("activity")),
+      "Constraints" => label.(CONSTRAINTS, constraints),
+      "Budget" => budgets, "Exact budget" => exact_budget, "Personal note" => notes }.compact_blank
+  end
+
+  # A food as the AI reads it: "Local cuisine of Paris" for an event, so the AI knows which cuisine is local
+  def food_name_for_ai(key)
+    name = Preference.name_for(FOODS, key)
+    key == "local" && event&.destination.present? ? "#{name} of #{event.destination}" : name
   end
 
   CUSTOM_MAX = 5     # "+" button: extra values per section
@@ -47,7 +105,7 @@ class Preference < ApplicationRecord
   # Values in this preference that were typed with the "+" button
   def custom(field, options) = Array(self[field].is_a?(Hash) ? self[field].keys : self[field]) - options.keys
 
-  PROFILE_FIELDS = %w[foods interests budgets constraints].freeze
+  PROFILE_FIELDS = %w[foods interests budgets budget_amount budget_currency constraints].freeze
 
   def profile? = event_id.nil?
 
@@ -55,6 +113,31 @@ class Preference < ApplicationRecord
   def copy_profile(profile)
     assign_attributes(profile.slice(*PROFILE_FIELDS)) if profile
     self
+  end
+
+  # Styles only count for the kinds the organizer still wants (they can change them after)
+  def wants?(kind) = event.nil? || event.wants?(kind)
+
+  # "1 500 000 VND" — the maximum per person typed with the "+" button, nil without one
+  def exact_budget = ("#{formatted_budget_amount} #{budget_currency}" if budget_amount)
+
+  # This member's budget ceiling in US dollars (to compare budgets in different currencies), nil without a budget
+  def budget_ceiling_usd
+    return budget_amount * USD_RATES.fetch(budget_currency, 1.0) if budget_amount
+
+    BUDGET_CEILINGS_USD[budgets]
+  end
+
+  # The $ level of a ceiling in US dollars
+  def self.budget_level(usd) = BUDGET_CEILINGS_USD.find { |_, ceiling| usd <= ceiling }&.first || BUDGETS.last
+
+  # "1 500 000": digits grouped by three, like the form shows them
+  def formatted_budget_amount = budget_amount&.to_s&.gsub(/\B(?=(\d{3})+(?!\d))/, " ")
+
+  # The form sends "1 500 000": keep the digits only ("-5" stays invalid)
+  def budget_amount=(value)
+    value = value.to_s.gsub(/[\s\u00A0\u202F.,]/, "") if value.is_a?(String)
+    super(value.presence)
   end
 
   def liked_foods   = foods.select { |_, v| v == "like" }.keys
@@ -66,6 +149,10 @@ class Preference < ApplicationRecord
   def clean_choices
     self.constraints = keep_choices(constraints, CONSTRAINTS)
     self.interests = keep_choices(interests, INTERESTS)
+    self.budget_currency = budget_amount ? (budget_currency.presence || "USD") : nil
+    self.budgets = nil if budget_amount # one budget: an exact amount replaces the $ chip
+    self.eat_styles = Array(eat_styles).map(&:to_s) & EAT_STYLES.keys # fixed lists: no custom values
+    self.activity_styles = Array(activity_styles).map(&:to_s) & ACTIVITY_STYLES.keys
     food_keys = keep_choices((foods || {}).to_h.keys, FOODS)
     self.foods = (foods || {}).to_h.transform_keys { |k| clean_custom(k) || k }
                               .select { |k, v| food_keys.include?(k) && FOOD_CHOICES.include?(v) }

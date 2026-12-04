@@ -1,7 +1,7 @@
 <%# locals: event, invitations %>
 <h2 class="section-title">Group members</h2>
-<% messages = event.preferences.where.not(message: [nil, ""]).pluck(:user_id, :message).to_h %>
-<% shared_ids = event.preferences.pluck(:user_id) %>
+<% messages = event.shared_preferences.where.not(message: [nil, ""]).pluck(:user_id, :message).to_h %>
+<% shared_ids = event.shared_preferences.pluck(:user_id) %>
 <% voted_ids = event.voted_user_ids %>
 
 <div class="person-row">

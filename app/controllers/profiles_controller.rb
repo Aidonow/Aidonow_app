@@ -28,6 +28,6 @@ class ProfilesController < ApplicationController
   end
 
   def profile_params
-    params.require(:preference).permit(:budgets, constraints: [], interests: [], foods: {})
+    params.require(:preference).permit(:budgets, :budget_amount, :budget_currency, constraints: [], interests: [], foods: {})
   end
 end

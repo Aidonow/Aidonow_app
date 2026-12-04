@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -26,6 +26,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.datetime "time_to"
     t.string "suggestions_status"
     t.datetime "vote_deadline"
+    t.string "kinds", default: "[\"eat\",\"activity\"]", null: false
     t.index ["user_id"], name: "index_events_on_user_id"
   end
 
@@ -51,6 +52,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.string "constraints"
     t.string "message"
     t.datetime "voted_at"
+    t.string "eat_styles"
+    t.string "activity_styles"
+    t.bigint "budget_amount"
+    t.string "budget_currency", limit: 3
+    t.boolean "shared", default: true, null: false
     t.index ["event_id"], name: "index_preferences_on_event_id"
     t.index ["user_id"], name: "index_preferences_on_user_id"
   end

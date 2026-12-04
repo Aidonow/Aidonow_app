@@ -50,6 +50,9 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
 }
 .card-hero-title { font-size: 26px; font-weight: 800; letter-spacing: -.6px; margin: .25rem 0; }
 .card-title-sm   { font-size: 22px; font-weight: 800; letter-spacing: -.4px; margin-bottom: .15rem; }
+// Event card: "Organizer" + avatar at the top right, trip dates under the title
+.card-organizer { display: inline-flex; align-items: center; gap: .4rem; }
+.card-dates     { font-size: 14px; }
 
 .add-tile {
   display: block;
@@ -146,6 +149,13 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
 .chip-check input:checked + label { background: $sun; border-color: $sun; color: #3F3100; }
 .chip-check-mint input:checked + label { background: $mint; border-color: $mint; color: #0E5E47; }
 .chip-radio input:checked + label.chip-option { background: $ink; border-color: $ink; color: $cream; font-weight: 700; }
+// Budget: each chip with its price range underneath, then the "+" chip for an exact amount
+.budget-options { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; }
+.budget-option { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.budget-range { font-size: 11px; color: $ink; opacity: .6; white-space: nowrap; }
+.budget-options > .chip-add[hidden], .budget-options > .chip-radio[hidden] { display: none; }
+.budget-exact-amount { width: 10.5rem; font-variant-numeric: tabular-nums; } // fits "9 999 999 999"
+.budget-exact-currency { width: auto; padding-right: .5rem; background: $surface; }
 .person-message { font-size: 13px; font-style: italic; margin-top: .15rem; }
 .page-title .brand-ai { color: $coral; }
 

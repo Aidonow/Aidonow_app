@@ -6,7 +6,7 @@ class PreferencesController < ApplicationController
 
   # Sharing your profile also accepts a pending invitation
   def update
-    if @preference.update(preference_params)
+    if @preference.update(preference_params.merge(shared: true))
       @invitation&.update(status: "accepted") if @invitation&.pending?
       redirect_to @event, notice: "Your profile is shared with the AI.", status: :see_other
     else
@@ -14,12 +14,13 @@ class PreferencesController < ApplicationController
     end
   end
 
-  # Withdraw your shared profile; you can share it again afterwards
+  # Withdraw your shared profile: it is hidden, not deleted, so sharing again
+  # brings back the choices made for this event
   def destroy
     @event = Event.find(params[:event_id])
     @preference = @event.preferences.find_by!(user: current_user)
     authorize @preference
-    @preference.destroy
+    @preference.update!(shared: false)
     redirect_to @event, notice: "Your profile is no longer shared.", status: :see_other
   end
 
@@ -37,6 +38,6 @@ class PreferencesController < ApplicationController
   end
 
   def preference_params
-    params.require(:preference).permit(:budgets, :notes, :message, constraints: [], interests: [], foods: {})
+    params.require(:preference).permit(:budgets, :budget_amount, :budget_currency, :notes, :message, constraints: [], interests: [], eat_styles: [], activity_styles: [], foods: {})
   end
 end

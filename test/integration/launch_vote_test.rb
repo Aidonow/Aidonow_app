@@ -62,7 +62,7 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     assert_select ".person-row button", { text: "Cancel", count: 0 }
 
     delete event_preference_path(@event)
-    assert Preference.exists?(pref.id)
+    assert pref.reload.shared, "still shared: the vote is launched"
   end
 
   test "the vote page button only appears once the AI has finished" do
@@ -89,7 +89,7 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     phrases = JSON.parse(css_select(".ai-typing").first["data-typewriter-phrases-value"])
     assert_equal ["Reading 2 food choices", "Reading 2 interests", "Matching 1 budget",
                   "Reading 2 private notes for the AI", "Looking for restaurants in London",
-                  "Looking for places to visit in London", "Keeping places close to each other",
+                  "Looking for activities in London", "Keeping places close to each other",
                   "Writing why each place fits the group", "Finishing…"], phrases # no "0 constraints"
 
     # Nobody sees what the others put in their profile
@@ -99,7 +99,7 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
   test "submit my votes: only once everything is rated, then locked, then Voted status" do
     @event.preferences.create!(user: @guest)
     eat = @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
-    visit = @event.suggestions.create!(name: "Tate Modern", kind: "visit")
+    visit = @event.suggestions.create!(name: "Tate Modern", kind: "activity")
     @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "ready")
     sign_in @guest
 

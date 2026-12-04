@@ -12,9 +12,9 @@
 class ResultPlanBuilder
   # Day template, like the prototype (Morning / Lunch / Afternoon / Dinner)
   SLOTS = [
-    { key: "morning",   label: "Morning",   hour: 10, min: 0,  kind: "visit" },
+    { key: "morning",   label: "Morning",   hour: 10, min: 0,  kind: "activity" },
     { key: "lunch",     label: "Lunch",     hour: 12, min: 30, kind: "eat" },
-    { key: "afternoon", label: "Afternoon", hour: 15, min: 0,  kind: "visit" },
+    { key: "afternoon", label: "Afternoon", hour: 15, min: 0,  kind: "activity" },
     { key: "dinner",    label: "Dinner",    hour: 20, min: 0,  kind: "eat" }
   ].freeze
 
@@ -68,7 +68,8 @@ class ResultPlanBuilder
   def truncated? = trip_days_count > MAX_DAYS
 
   # The programme: the best places fill the slots in order, day after day,
-  # within the departure and return times.
+  # within the departure and return times. Only the slots of the kinds the
+  # organizer wants (Eat and/or Activity) are used.
   def days
     @days ||= begin
       queues = Suggestion::KINDS.index_with do |kind|
@@ -78,6 +79,8 @@ class ResultPlanBuilder
 
       dates.each_with_index.map do |date, index|
         steps = SLOTS.filter_map do |slot|
+          next unless @event.wants?(slot[:kind])
+
           starts_at = slot_time(date, slot)
           next unless fits?(starts_at)
           next unless (place = queues[slot[:kind]].shift)

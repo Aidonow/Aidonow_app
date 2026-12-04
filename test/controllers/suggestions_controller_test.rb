@@ -9,7 +9,7 @@ class SuggestionsControllerTest < ActionDispatch::IntegrationTest
                                  time_from: 3.days.from_now, time_to: 4.days.from_now)
     @event.update_columns(vote_deadline: 1.day.from_now, suggestions_status: "ready") # vote open
     @event.preferences.create!(user: @lea)
-    @tate  = @event.suggestions.create!(name: "Tate Modern", kind: "visit")
+    @tate  = @event.suggestions.create!(name: "Tate Modern", kind: "activity")
     @mezze = @event.suggestions.create!(name: "Mezze Lane", kind: "eat",
                                         content: "🥗 Vegetarian\n💶 In budget\n📍 Bankside")
     @dosa  = @event.suggestions.create!(name: "Dosa Club", kind: "eat")
@@ -20,7 +20,7 @@ class SuggestionsControllerTest < ActionDispatch::IntegrationTest
     css_select(".deck-card .card-title-sm").map { |el| el.text.strip }
   end
 
-  test "one deck: the restaurants then the places to visit" do
+  test "one deck: the restaurants then the activities" do
     get event_suggestions_path(@event)
 
     assert_response :success

@@ -8,7 +8,7 @@
   <% when 0 %>
     <h3 class="vote-tracker-title">Waiting for everyone’s profile</h3>
     <p class="caption mb-0">
-      <%= event.preferences.where(user_id: event.members.map(&:id)).count %> of <%= event.members.size %> shared.
+      <%= event.shared_preferences.where(user_id: event.members.map(&:id)).count %> of <%= event.members.size %> shared.
       The vote can start once everyone has shared their profile.
     </p>
   <% when 1 %>

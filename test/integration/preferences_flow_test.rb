@@ -54,4 +54,106 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
     get edit_event_preference_path(@event)
     assert_redirected_to root_path
   end
+
+  test "food & drinks and activities styles are chosen for the event, unknown ones dropped" do
+    sign_in @guest
+    get edit_event_preference_path(@event)
+    assert_select "input[name='preference[eat_styles][]'][type=checkbox]", Preference::EAT_STYLES.size
+    assert_select "input[name='preference[activity_styles][]'][type=checkbox]", Preference::ACTIVITY_STYLES.size
+
+    patch event_preference_path(@event), params: { preference: {
+      eat_styles: ["", "bar_pub", "takeaway", "hacking"], activity_styles: ["", "museums"]
+    } }
+    pref = @event.preferences.find_by(user: @guest)
+    assert_equal %w[bar_pub takeaway], pref.eat_styles
+    assert_equal %w[museums], pref.activity_styles
+
+    patch event_preference_path(@event), params: { preference: { eat_styles: [""] } } # all unchecked
+    assert_equal [], pref.reload.eat_styles
+  end
+
+  test "only the styles of the kinds the organizer wants are shown" do
+    @event.update!(kinds: %w[eat])
+    sign_in @guest
+    get edit_event_preference_path(@event)
+    assert_select "input[name='preference[eat_styles][]'][type=checkbox]", Preference::EAT_STYLES.size
+    assert_select "input[name='preference[activity_styles][]']", 0
+  end
+
+  test "budget chips show their range, and + turns an exact budget into a selected chip" do
+    @event.preferences.create!(user: @guest, budgets: "$$")
+    sign_in @guest
+    get edit_event_preference_path(@event)
+    assert_select ".budget-range", "$20–40"
+    assert_select "#budget_1[checked]"
+    assert_select ".budget-options button.chip-add:not([hidden])", "+" # same "+" chip as Food and Interests
+    assert_select "[data-budget-amount-target=exactChip][hidden]"
+    assert_select "[data-budget-amount-target=currency] option[value=VND]", "VND" # code only
+
+    # What the form sends once the amount is added: the exact radio (budgets "") + the hidden fields
+    patch event_preference_path(@event), params: { preference: { budgets: "", budget_amount: "1500000000", budget_currency: "VND" } }
+    pref = @event.preferences.find_by(user: @guest)
+    assert_equal [nil, 1_500_000_000, "VND"], [pref.budgets, pref.budget_amount, pref.budget_currency]
+
+    get edit_event_preference_path(@event)
+    assert_select "[data-budget-amount-target=exactChip]:not([hidden]) #budget_exact[checked]"
+    assert_select "label[for=budget_exact]", "1 500 000 000 VND"
+    assert_select "#budget_1[checked]", 0
+    assert_select ".budget-options button.chip-add[hidden]"
+
+    # Picking a $ chip again empties the hidden amount
+    patch event_preference_path(@event), params: { preference: { budgets: "$", budget_amount: "", budget_currency: "" } }
+    assert_equal ["$", nil, nil], [pref.reload.budgets, pref.budget_amount, pref.budget_currency]
+  end
+
+  test "an exact budget replaces the $ chip, even if both are sent" do
+    sign_in @guest
+    patch event_preference_path(@event), params: { preference: { budgets: "$$", budget_amount: "1 500", budget_currency: "EUR" } }
+    pref = @event.preferences.find_by(user: @guest)
+    assert_equal [nil, 1500, "1 500 EUR"], [pref.budgets, pref.budget_amount, pref.exact_budget]
+  end
+
+  test "an exact budget must be a positive whole number in a known currency" do
+    sign_in @guest
+    patch event_preference_path(@event), params: { preference: { budget_amount: "-5", budget_currency: "EUR" } }
+    assert_response :unprocessable_entity
+    patch event_preference_path(@event), params: { preference: { budget_amount: "30", budget_currency: "XYZ" } }
+    assert_response :unprocessable_entity
+    patch event_preference_path(@event), params: { preference: { budget_amount: "12 345 678 901", budget_currency: "VND" } }
+    assert_response :unprocessable_entity # more than 10 digits
+  end
+
+  test "cancel hides the profile but keeps its choices, sharing again brings them back" do
+    @guest.preferences.create!(event: nil, interests: %w[culture]) # profile: must not overwrite the trip choices
+    sign_in @guest
+    patch event_preference_path(@event), params: { preference: {
+      interests: ["", "nature"], eat_styles: ["", "bar_pub"], budgets: "", budget_amount: "1500", budget_currency: "EUR",
+      notes: "Long walks", message: "Hi all"
+    } }
+    pref = @event.preferences.find_by(user: @guest)
+
+    delete event_preference_path(@event)
+    assert_redirected_to event_path(@event)
+    assert_not pref.reload.shared
+    assert_equal %w[nature], pref.interests, "the choices are kept"
+    assert_not @event.shared_preferences.exists?(user: @guest)
+    assert_equal 0, @event.profile_stats[:profiles]
+    assert_not_includes SuggestionsGenerator.new(@event, client: FakeOpenAIClient.new(suggestions: [])).prompt, "Long walks"
+
+    follow_redirect!
+    assert_select ".person-message", 0
+    assert_select "a", "Share my profile"
+
+    get edit_event_preference_path(@event)
+    assert_select ".caption", /Your choices from last time/
+    assert_select "#interest_nature[checked]"
+    assert_select "#interest_culture[checked]", 0
+    assert_select "#eat_styles_bar_pub[checked]"
+    assert_select "label[for=budget_exact]", "1 500 EUR"
+    assert_select "textarea[name='preference[notes]']", "Long walks"
+
+    patch event_preference_path(@event), params: { preference: { notes: "Long walks" } }
+    assert pref.reload.shared
+    assert_equal 1, @event.profile_stats[:profiles]
+  end
 end

@@ -27,6 +27,16 @@
   .avatar-initial { border: 2.5px solid $surface; margin-right: -6px; }
 }
 .avatar-lg { width: 48px; height: 48px; font-size: 20px; }
+.avatar-xl { width: 72px; height: 72px; font-size: 30px; }
+
+// Home: who is signed in, a click opens the profile
+.home-me {
+  display: flex; flex-direction: column; align-items: center; gap: .2rem;
+  width: fit-content; margin: 0 auto 1rem;
+  color: $ink; text-decoration: none;
+  &:hover { color: $ink; .avatar-initial { box-shadow: 0 0 0 3px $coral; } }
+}
+.home-me-name { font-weight: 800; font-size: 17px; line-height: 1.2; margin-top: .3rem; }
 
 // Picture chosen in the profile (app/assets/images/avatars)
 img.avatar-img {

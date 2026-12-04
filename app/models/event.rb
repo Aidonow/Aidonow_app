@@ -1,20 +1,26 @@
 class Event < ApplicationRecord
   CATEGORIES = %w[trip hangout].freeze
+  # What the AI suggests: restaurants, activities, or both
+  KINDS = { "eat" => "🍽️ Eat", "activity" => "🎯 Activity" }.freeze
 
   belongs_to :user
   has_many :invitations, dependent: :destroy
   has_many :preferences, dependent: :destroy
+  # Withdrawn ones ("Cancel") are kept for the member but count nowhere: not for the group, not for the AI
+  has_many :shared_preferences, -> { where(shared: true) }, class_name: "Preference"
   has_many :suggestions, dependent: :destroy
   has_many :votes, through: :suggestions
   has_one :result, dependent: :destroy
   has_secure_token :invitation_link
+  serialize :kinds, coder: JSON, type: Array
 
-  before_validation :default_title
+  before_validation :default_title, :clean_kinds
   after_update_commit :refresh_pages
 
   validates :title, :destination, :category, :time_from, presence: true
   validates :category, inclusion: { in: CATEGORIES }
   validate :time_to_after_time_from
+  validates :kinds, presence: { message: "pick at least one: Eat or Activity" }
 
   # Token for the shareable /join link (older events may not have one yet)
   def join_token
@@ -35,7 +41,9 @@ class Event < ApplicationRecord
     [user] + invitations.reject(&:declined?).map(&:user)
   end
 
-  # { "eat" => 5, "visit" => 3 } — how many suggestions of each kind
+  def wants?(kind) = kinds.include?(kind)
+
+  # { "eat" => 5, "activity" => 3 } — how many suggestions of each kind
   def suggestion_counts
     suggestions.group(:kind).count
   end
@@ -51,7 +59,7 @@ class Event < ApplicationRecord
 
   # Totals only: nobody can see what another member put in their profile
   def profile_stats
-    prefs = preferences.where(user_id: members.map(&:id)).to_a
+    prefs = shared_preferences.where(user_id: members.map(&:id)).to_a
     {
       profiles:    prefs.size,
       foods:       prefs.sum { |p| p.foods.size },
@@ -110,7 +118,7 @@ class Event < ApplicationRecord
 
   # Every member (organizer + invitees who haven't declined) has shared a profile
   def all_profiles_shared?
-    preferences.where(user_id: members.map(&:id)).distinct.count(:user_id) == members.size
+    shared_preferences.where(user_id: members.map(&:id)).distinct.count(:user_id) == members.size
   end
 
   def vote_launched?
@@ -160,6 +168,11 @@ class Event < ApplicationRecord
 
   def default_title
     self.title = destination if title.blank?
+  end
+
+  # Drop blanks from the checkboxes and anything unknown, in the KINDS order
+  def clean_kinds
+    self.kinds = KINDS.keys & Array(kinds).map(&:to_s)
   end
 
   def time_to_after_time_from

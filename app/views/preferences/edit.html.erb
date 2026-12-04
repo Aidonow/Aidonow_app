@@ -14,10 +14,20 @@
   <%= simple_form_for @preference, url: event_preference_path(@event), method: :patch, html: { id: "preference-form" } do |f| %>
     <%= f.error_notification %>
 
+    <% if @preference.persisted? && !@preference.shared? %>
+      <p class="caption mb-3">Your choices from last time. Share again to send them to the AI.</p>
+    <% end %>
     <% if @from_profile %>
       <p class="caption mb-3">Pre-filled from <%= link_to "your profile", profile_path %>. Changes here only apply to this trip.</p>
     <% end %>
     <%= render "preferences/fields/all", f: f, preference: @preference, constraints_title: "Extra details for this trip" %>
+
+    <% { "eat" => "Food & drinks", "activity" => "Activities" }.each do |kind, title| %>
+      <% next unless @event.wants?(kind) %>
+      <% field, options = Preference::STYLES[kind] %>
+      <h2 class="field-title"><%= title %> <span class="caption fw-normal">(for this trip)</span></h2>
+      <div class="mb-4"><%= render "preferences/fields/styles", preference: @preference, field: field, options: options %></div>
+    <% end %>
 
     <h2 class="field-title">Note for the AI <span class="caption fw-normal">(private)</span></h2>
     <%= f.input :notes, as: :text, label: false,

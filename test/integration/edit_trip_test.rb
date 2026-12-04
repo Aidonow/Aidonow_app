@@ -28,6 +28,14 @@ class EditTripTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "unchecking both Eat and Activity is refused" do
+    sign_in @org
+    patch event_path(@event), params: { event: { kinds: [""] } }
+    assert_response :unprocessable_entity
+    assert_select ".invalid-feedback", /pick at least one/
+    assert_equal %w[eat activity], @event.reload.kinds
+  end
+
   test "guest has no pencil and cannot edit" do
     sign_in @guest
     get event_path(@event)
@@ -63,6 +71,6 @@ class EditTripTest < ActionDispatch::IntegrationTest
     patch event_preference_path(@event), params: { preference: { notes: "museums" } }
     assert_equal "long walks", @event.preferences.find_by(user: @guest).notes
     delete event_preference_path(@event)
-    assert @event.preferences.exists?(user: @guest)
+    assert @event.preferences.find_by(user: @guest).shared
   end
 end

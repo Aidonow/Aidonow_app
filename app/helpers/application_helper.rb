@@ -23,6 +23,11 @@ module ApplicationHelper
     [event.time_from, event.time_to].compact.map { |t| trip_time(t) }.join(" → ")
   end
 
+  # "Sat 14 Nov → Sun 15 Nov", without the hours (event cards)
+  def trip_days(event)
+    [event.time_from, event.time_to].compact.map { |t| t.strftime("%a %-d %b") }.uniq.join(" → ")
+  end
+
   def trip_time(time)
     hour = time.min.zero? ? time.strftime("%-l %P") : time.strftime("%-l:%M %P")
     "#{time.strftime('%a %-d %b')}, #{hour}"
