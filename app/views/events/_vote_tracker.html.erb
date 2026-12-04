@@ -36,8 +36,17 @@
       · <strong><%= event.voted_count %> of <%= event.members.size %></strong> voted
     </p>
   <% else %>
-    <h3 class="vote-tracker-title">Vote closed</h3>
-    <p class="caption mb-0">Ended <%= l(event.vote_deadline, format: :short) %>.</p>
+    <% if step == 4 && event.generating_plan? %>
+      <h3 class="vote-tracker-title">The AI is preparing your plan…</h3>
+      <p class="caption mb-0">Vote ended <%= l(event.vote_deadline, format: :short) %>.</p>
+      <%= render "results/plan_steps", event: event, places: ResultPlanBuilder.new(event).plannable.size %>
+    <% elsif step == 4 %>
+      <h3 class="vote-tracker-title">Vote closed</h3>
+      <p class="caption mb-0">Ended <%= l(event.vote_deadline, format: :short) %>. Nobody rated the suggestions.</p>
+    <% else %>
+      <h3 class="vote-tracker-title">Vote closed</h3>
+      <p class="caption mb-0">Ended <%= l(event.vote_deadline, format: :short) %>.</p>
+    <% end %>
   <% end %>
 
   <ol class="vote-steps" aria-label="Progress">

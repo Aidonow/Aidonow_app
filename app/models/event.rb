@@ -106,8 +106,27 @@ class Event < ApplicationRecord
 
   # Also called when someone who hadn't voted is removed from the trip
   def close_vote_if_everyone_voted!
-    update!(vote_deadline: Time.current) if vote_open? && everyone_voted?
+    return unless vote_open? && everyone_voted?
+
+    update!(vote_deadline: Time.current)
+    plan_later!
   end
+
+  # Once the vote is closed with ratings, asks the AI for the trip plan (GenerateTripPlanJob), only once:
+  # the first caller sets plan_status, the others see it set and do nothing.
+  def plan_later!
+    return if Result.exists?(event_id: id) || !vote_closed? || !votes.exists?
+    return unless Event.where(id: id, plan_status: nil).update_all(plan_status: "generating") == 1
+
+    self.plan_status = "generating"
+    refresh_pages # update_all skips the callbacks
+    GenerateTripPlanJob.perform_later(self)
+  end
+
+  # Vote closed with ratings but no plan saved yet: the AI is (about to be) working on it
+  def generating_plan? = vote_closed? && votes.exists? && !plan_ready?
+
+  def plan_ready? = Result.exists?(event_id: id)
 
   # The AI has finished and there is something to vote on
   def suggestions_ready?

@@ -1,11 +1,11 @@
 <%#
   "Plan decided!" — prototype : prototypes/assets/11-plan-decided.svg
   Données préparées par ResultsController#show / ResultPlanBuilder :
-  - @plan.days : programme jour par jour (places votées, créneaux suggérés) ;
-  - @plan.leftovers : places appréciées qui n'ont pas trouvé de créneau ;
-  - @result : texte final du LLM, s'il existe.
-  Les horaires sont des créneaux suggérés (pas d'horaires d'ouverture vérifiés)
-  et aucun temps de marche n'est affiché tant qu'aucune API ne le calcule.
+  - @plan.days : programme jour par jour. Plan de l'IA (heures, durées, horaires habituels,
+    trajets estimés) ou, en secours, créneaux du modèle de journée ;
+  - @plan.leftovers : places appréciées qui n'ont pas trouvé de place dans le programme ;
+  - @result : le plan enregistré à la fin du vote (la page n'ouvre qu'une fois le plan prêt).
+  Les horaires d'ouverture viennent de ce que l'IA connaît : ils ne sont pas vérifiés.
 %>
 <%
   days_count = @plan.trip_days_count
@@ -26,7 +26,7 @@
 
     <!-- Bulle jaune -->
     <div class="results-heading">
-      <h1><%= @plan_ready ? "Plan decided!" : "Not decided yet" %></h1>
+      <h1>Plan decided!</h1>
     </div>
 
     <!-- Carte principale -->
@@ -36,89 +36,62 @@
       <div class="results-header">
         <p class="results-subtitle"><%= summary.join(", ") %></p>
         <h2><%= @event.destination.presence || @event.title %></h2>
-
-        <% unless @plan_ready %>
-          <p class="results-dates">
-            <%= @event.time_from.strftime("%A %-d %B") %>
-            <% if @event.time_to.present? && @event.time_to.to_date != @event.time_from.to_date %>
-              — <%= @event.time_to.strftime("%A %-d %B") %>
-            <% end %>
-          </p>
-        <% end %>
       </div>
-
-      <% if @plan_ready %>
 
         <%
           # Heures réellement choisies dans le formulaire (00:00 = pas d'heure choisie)
           chosen = ->(t) { t.present? && t.strftime("%H:%M") != "00:00" }
-          trip_times = []
-          trip_times << ["Arrival", @event.time_from] if chosen.(@event.time_from)
-          trip_times << ["Return", @event.time_to] if chosen.(@event.time_to)
-        %>
-        <% if trip_times.any? %>
-          <div class="results-note">
-            <% trip_times.each do |label, time| %>
-              <div><strong><%= label %>:</strong> <%= time.strftime("%A %-d %B, %H:%M") %></div>
-            <% end %>
-          </div>
-        <% end %>
+          arrival = @event.time_from if chosen.(@event.time_from)
+          departure = @event.time_to if chosen.(@event.time_to) && !@plan.truncated?
+          last_index = @plan.days.size - 1
 
-        <%
-          # Une activité du programme (sans mention "Tie" ni nombre de votants).
-          # Écrite ici plutôt que dans _step.html.erb pour ne modifier que cette vue.
-          step_row = lambda do |item, number: nil, time: nil, slot: nil|
+          # Trajet estimé par l'IA : 🚇 en transports, 🚕 en voiture, 🚶 sinon
+          travel_icon = lambda do |text|
+            case text.to_s
+            when /metro|subway|tube|transit|bus|train|tram|rer/i then "🚇"
+            when /taxi|car|drive|uber/i then "🚕"
+            else "🚶"
+            end
+          end
+
+          # Un lieu : vignette, nom + note ★, détails, raisons de l'IA, horaires habituels
+          place_body = lambda do |item, slot: nil, note: nil|
             suggestion = item.suggestion
-            details = [suggestion.label, suggestion.price, suggestion.area].compact_blank.join(", ")
-            meta = [slot && slot[:label], details.presence].compact
+            meta = [slot && slot[:label], suggestion.label, suggestion.price, suggestion.area].compact_blank
             capture do
         %>
-          <div class="results-step">
-            <span class="results-step-icon results-step-icon-<%= suggestion.id % 6 %>" aria-hidden="true">
-              <%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %>
-            </span>
-
-            <%# En-tête : horaire (sous la date du jour), puis nom de l'activité %>
-            <div class="results-step-head">
-              <% if time %>
-                <time class="results-step-time" datetime="<%= time.iso8601 %>"><%= time.strftime("%H:%M") %></time>
-              <% end %>
-
-              <div class="results-step-title">
-                <% if number %>
-                  <span class="results-step-num"><%= number %></span>
+          <span class="plan-icon" aria-hidden="true">
+            <%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %>
+          </span>
+          <div class="plan-body">
+            <div class="plan-title">
+              <%= link_to suggestion.name, suggestion.maps_url, target: "_blank",
+                          rel: "noopener noreferrer", class: "results-step-name" %>
+              <span class="plan-score" title="Average rating of the group">★ <%= item.average.round(1) %></span>
+            </div>
+            <% if meta.any? %>
+              <p class="plan-meta"><%= meta.join(" · ") %></p>
+            <% end %>
+            <% if suggestion.reasons.any? %>
+              <ul class="plan-reasons">
+                <% suggestion.reasons.each do |reason| %>
+                  <li><%= reason %></li>
                 <% end %>
-                <%= link_to suggestion.name, suggestion.maps_url, target: "_blank",
-                            rel: "noopener noreferrer", class: "results-step-name" %>
-              </div>
-
-              <% if meta.any? %>
-                <p class="results-step-meta"><%= meta.join(": ") %></p>
-              <% end %>
-            </div>
-
-            <%# Détails sur toute la largeur de la carte (démarrent sous la vignette) %>
-            <div class="results-step-details">
-              <% if suggestion.reasons.any? %>
-                <ul class="results-step-desc">
-                  <% suggestion.reasons.each do |reason| %>
-                    <li><%= reason %></li>
-                  <% end %>
-                </ul>
-              <% end %>
-
-              <p class="results-step-score">★ <strong><%= item.average.round(1) %></strong>/5</p>
-            </div>
+              </ul>
+            <% end %>
+            <% if note %>
+              <p class="plan-note">🕒 <%= note %></p>
+            <% end %>
           </div>
         <%
             end
           end
         %>
 
-        <!-- Programme jour par jour -->
+        <!-- Programme jour par jour : une frise par jour -->
         <% @plan.days.each do |day| %>
-          <section class="results-day results-day-tone-<%= day.index % 7 %>">
-            <div class="results-day-header">
+          <section class="plan-day plan-tone-<%= day.index % 7 %>">
+            <div class="plan-day-header">
               <h3 class="results-day-title"><%= day.date.strftime("%A %-d %B") %></h3>
               <% if day.route_url %>
                 <%= link_to "🗺️ Route", day.route_url, target: "_blank", rel: "noopener noreferrer",
@@ -126,22 +99,48 @@
               <% end %>
             </div>
 
-            <% if day.steps.any? %>
-              <ol class="results-steps is-timed">
+            <% edge_start = arrival if day.index.zero? %>
+            <% edge_end = departure if day.index == last_index %>
+            <% if day.steps.any? || edge_start || edge_end %>
+              <ol class="plan-timeline">
+                <% if edge_start %>
+                  <li class="plan-row plan-edge">
+                    <time class="plan-time" datetime="<%= edge_start.iso8601 %>"><strong><%= edge_start.strftime("%H:%M") %></strong></time>
+                    <span class="plan-icon" aria-hidden="true">🧳</span>
+                    <div class="plan-body"><span class="plan-edge-label">Arrival</span></div>
+                  </li>
+                <% end %>
+
                 <% day.steps.each do |step| %>
-                  <li>
-                    <%= step_row.(step, number: step.number, time: step.starts_at, slot: step.slot) %>
-                    <% if step.travel_url %>
-                      <div class="results-travel">
-                        <%= link_to "🚶 Walking route", step.travel_url, target: "_blank",
-                                    rel: "noopener noreferrer" %>
-                      </div>
-                    <% end %>
+                  <li class="plan-row">
+                    <time class="plan-time" datetime="<%= step.starts_at.iso8601 %>">
+                      <strong><%= step.starts_at.strftime("%H:%M") %></strong>
+                      <% if step.ends_at %><span><%= step.ends_at.strftime("%H:%M") %></span><% end %>
+                    </time>
+                    <%= place_body.(step, slot: step.slot, note: step.note) %>
+                  </li>
+                  <% if step.travel_url %>
+                    <li class="plan-travel">
+                      <%= link_to "#{travel_icon.(step.travel)} #{step.travel || 'Walking route'}", step.travel_url,
+                                  target: "_blank", rel: "noopener noreferrer" %>
+                    </li>
+                  <% end %>
+                <% end %>
+
+                <% if day.steps.empty? %>
+                  <li class="plan-free">Free day: nothing planned.</li>
+                <% end %>
+
+                <% if edge_end %>
+                  <li class="plan-row plan-edge">
+                    <time class="plan-time" datetime="<%= edge_end.iso8601 %>"><strong><%= edge_end.strftime("%H:%M") %></strong></time>
+                    <span class="plan-icon" aria-hidden="true">🏁</span>
+                    <div class="plan-body"><span class="plan-edge-label">Departure</span></div>
                   </li>
                 <% end %>
               </ol>
             <% else %>
-              <p class="results-day-empty">Free time: no voted place left for this day.</p>
+              <p class="plan-free">Free day: nothing planned.</p>
             <% end %>
           </section>
         <% end %>
@@ -150,18 +149,18 @@
           <p class="results-unrated">Only the first <%= ResultPlanBuilder::MAX_DAYS %> days are shown.</p>
         <% end %>
 
-        <!-- Places appréciées qui n'ont pas trouvé de créneau -->
+        <!-- Places appréciées qui n'ont pas trouvé de place dans le programme -->
         <% if @plan.leftovers.any? %>
-          <section class="results-day results-extras">
+          <section class="results-extras">
             <%# Repliée par défaut : un clic sur le titre déplie / replie la liste (details/summary natif) %>
             <details class="results-extras-toggle">
-              <summary class="results-day-header">
+              <summary class="plan-day-header">
                 <h3 class="results-day-title">💛 Also liked by the group</h3>
                 <span class="results-extras-arrow" aria-hidden="true"></span>
               </summary>
-              <ul class="results-steps">
+              <ul class="plan-list">
                 <% @plan.leftovers.each do |ranked| %>
-                  <li><%= step_row.(ranked) %></li>
+                  <li class="plan-row"><%= place_body.(ranked, note: @plan.leftover_reason(ranked)) %></li>
                 <% end %>
               </ul>
             </details>
@@ -173,6 +172,9 @@
         <% notes << pluralize(@plan.disliked_count, "place") + " rated under #{ResultPlanBuilder::MIN_AVERAGE}★ left out" if @plan.disliked_count.positive? %>
         <% if notes.any? %>
           <p class="results-unrated"><%= notes.join(" · ") %>.</p>
+        <% end %>
+        <% if @plan.ai_plan? %>
+          <p class="results-unrated">Times and opening hours are the AI's estimate from usual hours: check them before you go.</p>
         <% end %>
 
         <!-- Programme rédigé par l'IA (si généré) -->
@@ -188,46 +190,12 @@
         <div class="results-success">
           🎉 Your adventure is ready!
         </div>
-
-      <% else %>
-
-        <!-- Pas encore de résultat : message selon l'avancement du vote -->
-        <div class="results-empty">
-          <div class="results-empty-icon">⏳</div>
-
-          <% if !@event.vote_launched? %>
-            <h3>The vote hasn't started yet</h3>
-            <p>Once everyone has shared their profile, the organizer can launch the vote.</p>
-          <% elsif !@event.suggestions_ready? %>
-            <h3>The AI is preparing the suggestions…</h3>
-            <p>Come back in a moment to rate them with your group.</p>
-          <% elsif @event.vote_open? %>
-            <h3>Vote in progress</h3>
-            <p>Closes in <%= distance_of_time_in_words_to_now(@event.vote_deadline) %>.</p>
-            <p>The plan will appear here once the vote is closed.</p>
-          <% else %>
-            <h3>No votes yet</h3>
-            <p>The vote is closed but nobody rated the suggestions.</p>
-          <% end %>
-
-          <% if @event.suggestions_ready? %>
-            <%= link_to "View suggestions", event_suggestions_path(@event),
-                        class: "results-btn results-btn-primary" %>
-          <% else %>
-            <%= link_to "Back to trip", event_path(@event),
-                        class: "results-btn results-btn-primary" %>
-          <% end %>
-        </div>
-
-      <% end %>
     </div>
 
     <!-- Barre d'actions collée en bas -->
-    <% if @plan_ready %>
-      <div class="results-actions">
-        <%= link_to "Go Home !", root_path, class: "results-btn results-btn-primary" %>
-      </div>
-    <% end %>
+    <div class="results-actions">
+      <%= link_to "Go Home !", root_path, class: "results-btn results-btn-primary" %>
+    </div>
 
   </div>
 </div>

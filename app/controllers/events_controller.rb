@@ -2,6 +2,7 @@ class EventsController < ApplicationController
   before_action :set_event, only: [:show, :edit, :update, :destroy, :launch_vote, :submit_votes]
 
   def show
+    @event.plan_later! # the vote is over: the AI builds the plan (in case the deadline job didn't start it)
     @organizer = policy(@event).destroy?
     @invitations = @event.invitations.includes(:user).order(:created_at)
     @my_invitation = @invitations.find { |i| i.user == current_user }

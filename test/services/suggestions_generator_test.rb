@@ -80,7 +80,6 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
   test "the system prompt names no diet or constraint: the AI must not invent them" do
     assert_no_match(/vegetarian|vegan|halal|dog|wheelchair|children/i, SuggestionsGenerator::SYSTEM_PROMPT)
     assert_match(/Never add a diet, constraint or taste that nobody gave/, SuggestionsGenerator::SYSTEM_PROMPT)
-    assert_match(/Never cite a preference that is not in the summary/, SuggestionsGenerator::SYSTEM_PROMPT)
   end
 
   test "a diet is a hard rule only when someone chose it, liked foods are counted" do
@@ -114,6 +113,10 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     assert_match(/cover every interest/, SuggestionsGenerator::SYSTEM_PROMPT)
     assert_match(/Budget: the lowest budget/, SuggestionsGenerator::SYSTEM_PROMPT)
     assert_match(/sure exist and are still open, under their exact official name/, SuggestionsGenerator::SYSTEM_PROMPT)
+    assert_match(/Skip any place that may be closed, even temporarily/, SuggestionsGenerator::SYSTEM_PROMPT)
+    assert_match(/Each describes what the place is known for/, SuggestionsGenerator::SYSTEM_PROMPT)
+    assert_match(/Never just repeat a preference's name/, SuggestionsGenerator::SYSTEM_PROMPT)
+    assert_match(/leave out anything you are not sure of/, SuggestionsGenerator::SYSTEM_PROMPT)
   end
 
   def generator_for(from, to)

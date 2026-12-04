@@ -1,14 +1,15 @@
 # Builds the "Plan decided!" programme from the group's votes, day by day.
 #
-#   plan = ResultPlanBuilder.new(event)
-#   plan.days   # => [Day(date, steps: [Step(suggestion, slot, starts_at…)])]
+#   plan = ResultPlanBuilder.new(event, ai_plan: event.result&.plan)
+#   plan.days   # => [Day(date, steps: [Step(suggestion, starts_at, ends_at…)])]
 #
-# What is real data and what is not:
-# - places, ratings, the trip dates and the departure / return times come from the database;
-# - the time of each step is the start of a slot of the app's day template (SLOTS):
-#   it is a *suggested* time, never checked against opening hours;
-# - there is no routing API yet: between two places the plan only links to the
-#   walking directions on Google Maps, it never shows a duration it doesn't know.
+# Two ways to build the days:
+# - with ai_plan (the answer of TripPlanGenerator): the AI chose the times, durations and order
+#   from the usual opening hours it knows. Each step is checked here: a known, liked place,
+#   once, on a trip day, within the arrival and departure times. Anything else is dropped.
+# - without (the AI failed, or an older plan): the best places fill the slots of a day
+#   template (SLOTS) in order. These times are only suggestions.
+# There is no routing API: between two places the plan links to the walking directions on Google Maps.
 class ResultPlanBuilder
   # Day template, like the prototype (Morning / Lunch / Afternoon / Dinner)
   SLOTS = [
@@ -26,14 +27,16 @@ class ResultPlanBuilder
   Ranked = Struct.new(:suggestion, :rank, :tied, :points, :average, :voters, keyword_init: true)
 
   # A place scheduled in a slot of a day
-  Step = Struct.new(:ranked, :number, :slot, :starts_at, :travel_url, keyword_init: true) do
+  # slot: only in the day-template plan; ends_at, note, travel: only in the AI plan
+  Step = Struct.new(:ranked, :number, :slot, :starts_at, :ends_at, :note, :travel, :travel_url, keyword_init: true) do
     delegate :suggestion, :rank, :tied, :points, :average, :voters, to: :ranked
   end
 
   Day = Struct.new(:date, :index, :steps, :route_url, keyword_init: true)
 
-  def initialize(event)
+  def initialize(event, ai_plan: nil)
     @event = event
+    @ai_plan = ai_plan
     @member_ids = event.members.map(&:id)
     @suggestions = event.suggestions.includes(:votes, :event).order(:created_at).to_a
   end
@@ -67,32 +70,25 @@ class ResultPlanBuilder
 
   def truncated? = trip_days_count > MAX_DAYS
 
+  # Places liked enough to be planned (average of 3★ or more), best first
+  def plannable
+    ranked.select { |r| r.average >= MIN_AVERAGE && @event.wants?(r.suggestion.kind) }.sort_by(&:rank)
+  end
+
+  # True when the days come from the AI plan, not from the day template
+  def ai_plan? = @ai_plan.present?
+
+  # Why the AI left a place out ("Closed on Mondays"), if it said so
+  def leftover_reason(ranked)
+    days
+    @leftover_reasons[ranked.suggestion.id]
+  end
+
   # The programme: the best places fill the slots in order, day after day,
   # within the departure and return times. Only the slots of the kinds the
   # organizer wants (Eat and/or Activity) are used.
   def days
-    @days ||= begin
-      queues = Suggestion::KINDS.index_with do |kind|
-        ranked.select { |r| r.suggestion.kind == kind && r.average >= MIN_AVERAGE }
-      end
-      number = 0
-
-      dates.each_with_index.map do |date, index|
-        steps = SLOTS.filter_map do |slot|
-          next unless @event.wants?(slot[:kind])
-
-          starts_at = slot_time(date, slot)
-          next unless fits?(starts_at)
-          next unless (place = queues[slot[:kind]].shift)
-
-          Step.new(ranked: place, number: number += 1, slot: slot, starts_at: starts_at)
-        end
-        steps.each_cons(2) { |from, to| from.travel_url = directions_url([from, to]) }
-
-        Day.new(date: date, index: index, steps: steps,
-                route_url: (directions_url(steps) if steps.size > 1))
-      end.tap { @leftovers = queues.values.flatten.sort_by { |r| [r.rank, r.suggestion.kind] } }
-    end
+    @days ||= ai_plan? ? ai_days : template_days
   end
 
   # Places the group liked but that didn't fit in the trip's slots
@@ -113,7 +109,8 @@ class ResultPlanBuilder
 
       day.steps.each do |step|
         details = [step.suggestion.label, step.suggestion.price, step.suggestion.area].compact_blank.join(", ")
-        lines << "#{step.starts_at.strftime('%H:%M')} #{step.slot[:label]}: #{step.suggestion.name}" \
+        time = [step.starts_at, step.ends_at].compact.map { |t| t.strftime("%H:%M") }.join("-")
+        lines << "#{time} #{step.slot ? "#{step.slot[:label]}: " : ''}#{step.suggestion.name}" \
                  "#{" (#{details})" if details.present?}"
       end
     end
@@ -125,6 +122,72 @@ class ResultPlanBuilder
   def self.snapshot?(content) = content.to_s.start_with?(SNAPSHOT_HEADER)
 
   private
+
+  # The AI plan, checked step by step (see the class comment)
+  def ai_days
+    by_id = plannable.index_by { |r| r.suggestion.id }
+    planned = Array(@ai_plan["days"]).index_by { |d| d["date"] }
+    used = Set.new
+    number = 0
+
+    days = dates.each_with_index.map do |date, index|
+      steps = Array(planned.dig(date.iso8601, "steps")).filter_map do |step|
+        place = by_id[step["suggestion_id"]]
+        starts_at = clock(date, step["start"])
+        next unless place && starts_at && !used.include?(place.suggestion.id)
+
+        ends_at = clock(date, step["end"])
+        ends_at = nil if ends_at && ends_at <= starts_at
+        next unless fits?(starts_at, ends_at || starts_at + MIN_STAY)
+
+        used << place.suggestion.id
+        Step.new(ranked: place, starts_at: starts_at, ends_at: ends_at,
+                 note: step["note"].to_s.strip.presence, travel: step["travel_to_next"].to_s.strip.presence)
+      end.sort_by(&:starts_at)
+      steps.each { |step| step.number = number += 1 }
+      steps.last.travel = nil if steps.any?
+      day_with_routes(date, index, steps)
+    end
+
+    @leftovers = plannable.reject { |r| used.include?(r.suggestion.id) }
+    @leftover_reasons = Array(@ai_plan["left_out"]).to_h { |l| [l["suggestion_id"], l["reason"].to_s.strip.presence] }.compact
+    days
+  end
+
+  # "10:30" on that date, or nil
+  def clock(date, text)
+    hour, min = text.to_s.match(/\A(\d{1,2}):(\d{2})\z/)&.captures&.map(&:to_i)
+    return unless hour && hour < 24 && min < 60
+
+    date.in_time_zone(@event.time_from.time_zone).change(hour: hour, min: min)
+  end
+
+  def day_with_routes(date, index, steps)
+    steps.each_cons(2) { |from, to| from.travel_url = directions_url([from, to]) }
+    Day.new(date: date, index: index, steps: steps, route_url: (directions_url(steps) if steps.size > 1))
+  end
+
+  # The day template: the best places fill the slots in order, day after day
+  def template_days
+    @leftover_reasons = {}
+    queues = Suggestion::KINDS.index_with do |kind|
+      ranked.select { |r| r.suggestion.kind == kind && r.average >= MIN_AVERAGE }
+    end
+    number = 0
+
+    dates.each_with_index.map do |date, index|
+      steps = SLOTS.filter_map do |slot|
+        next unless @event.wants?(slot[:kind])
+
+        starts_at = slot_time(date, slot)
+        next unless fits?(starts_at, starts_at + MIN_STAY)
+        next unless (place = queues[slot[:kind]].shift)
+
+        Step.new(ranked: place, number: number += 1, slot: slot, starts_at: starts_at)
+      end
+      day_with_routes(date, index, steps)
+    end.tap { @leftovers = queues.values.flatten.sort_by { |r| [r.rank, r.suggestion.kind] } }
+  end
 
   def member_votes
     @member_votes ||= @suggestions.flat_map(&:votes).select { |v| @member_ids.include?(v.user_id) }
@@ -164,9 +227,10 @@ class ResultPlanBuilder
   # A time of 00:00 means "no time chosen" in the trip form: the whole day is free
   def time_chosen?(time) = time.present? && time.strftime("%H:%M") != "00:00"
 
-  def fits?(starts_at)
+  # Within the arrival and departure times (when they were chosen)
+  def fits?(starts_at, ends_at)
     return false if time_chosen?(@event.time_from) && starts_at < @event.time_from
-    return false if time_chosen?(@event.time_to) && starts_at + MIN_STAY > @event.time_to
+    return false if time_chosen?(@event.time_to) && ends_at > @event.time_to
 
     true
   end

@@ -1,0 +1,7 @@
+<%# locals: phrases — one line that types what the AI is doing, erases it, types the next one
+    (typewriter_controller.js). Used while the AI prepares the suggestions and the trip plan. %>
+<p class="ai-typing" role="status" aria-live="polite"
+   data-controller="typewriter" data-typewriter-phrases-value="<%= phrases.to_json %>">
+  <span class="ai-typing-icon" aria-hidden="true">✨</span>
+  <span data-typewriter-target="output"><%= phrases.first %></span>
+</p>

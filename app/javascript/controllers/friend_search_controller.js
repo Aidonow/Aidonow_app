@@ -6,6 +6,12 @@ export default class extends Controller {
   static targets = ["input", "userId", "list"]
   static values = { url: String }
 
+  // Live refresh (morph): keep the form as it is while it is still on the page, so what you're
+  // typing stays. When the refreshed page no longer has it (vote launched), let Turbo remove it.
+  keepWhileTyping(event) {
+    if (event.target === this.element && event.detail.newElement) event.preventDefault()
+  }
+
   search() {
     this.userIdTarget.value = "" // typed text again: forget a previous pick
     clearTimeout(this.timer)
