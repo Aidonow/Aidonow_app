@@ -1,0 +1,24 @@
+<%# locals: event, places — what the AI does while it builds the trip plan (GenerateTripPlanJob).
+    The sentences don't follow the AI's real progress; they describe what its prompt asks for. %>
+<%
+  chosen = ->(t) { t.present? && t.strftime("%H:%M") != "00:00" }
+  from, to = event.time_from, event.time_to
+  window =
+    if chosen.(from) && to && chosen.(to)
+      "Fitting everything between #{from.strftime('%A %H:%M')} and #{to.strftime('%A %H:%M')}"
+    else
+      days = ((to || from).to_date - from.to_date).to_i + 1
+      "Fitting everything into #{pluralize(days, 'day')}"
+    end
+  phrases = [
+    "Reading #{pluralize(places, 'place')} voted by the group",
+    "Checking usual opening hours in #{event.destination}",
+    "Checking which days each place is closed",
+    "Estimating how long each visit takes",
+    window,
+    "Keeping nearby places on the same day",
+    "Estimating the walks between places",
+    "Finishing…"
+  ]
+%>
+<%= render "shared/ai_typing", phrases: phrases %>

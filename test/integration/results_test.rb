@@ -9,8 +9,12 @@ class ResultsTest < ActionDispatch::IntegrationTest
     @event = @org.events.create!(destination: "London", category: "trip", time_from: 3.days.from_now)
   end
 
-  test "a participant sees the result page" do
+  test "a participant sees the result page once the plan is saved" do
     sign_in @org
+    get event_result_path(@event)
+    assert_redirected_to event_path(@event), "no plan yet"
+
+    @event.create_result!(content: "Day 1: lunch at Mezze Lane")
     get event_result_path(@event)
     assert_response :success
   end

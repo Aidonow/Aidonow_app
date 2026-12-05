@@ -7,8 +7,9 @@ class FakeOpenAIClient
 
   attr_reader :last_request
 
-  def initialize(suggestions: [], refusal: nil, finish_reason: :stop)
-    @answer = { suggestions: suggestions }.to_json
+  # answer: any JSON answer (e.g. a trip plan); suggestions: the usual SuggestionsGenerator answer
+  def initialize(suggestions: [], answer: nil, refusal: nil, finish_reason: :stop)
+    @answer = (answer || { suggestions: suggestions }).to_json
     @refusal = refusal
     @finish_reason = finish_reason
   end

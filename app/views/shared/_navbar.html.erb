@@ -1,7 +1,7 @@
 <nav class="navbar navbar-expand-sm navbar-lewagon">
   <div class="container" style="max-width: 720px;">
     <%= link_to root_path, class: "navbar-brand brand-logo" do %>
-      <span class="brand-ai">AI</span>donow.
+      <%= image_tag "aidonow-mark.png", alt: "", class: "brand-mark", aria: { hidden: true } %><span class="brand-ai">AI</span>donow
     <% end %>
 
     <% if user_signed_in? %>

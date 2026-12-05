@@ -150,7 +150,8 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     assert @event.reload.vote_closed?
     follow_redirect!
     assert_match "Everyone has voted", response.body
-    assert_select ".vote-step-done", 5
+    assert_select ".vote-step-done", 4
+    assert_select ".vote-step-active .vote-step-label", "Event plan" # the AI builds the plan
     assert_select ".person-status .status-ok", "Voted" # organizer
   end
 
@@ -216,6 +217,11 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     assert_match "Vote open", response.body
 
     @event.update_column(:vote_deadline, 1.minute.ago)
+    get event_path(@event)
+    assert_select ".vote-step-active .vote-step-label", "Event plan" # no rating: no plan
+    assert_select "a[href=?]", event_result_path(@event), 0
+
+    @event.create_result!(content: "Day 1: lunch at Mezze Lane")
     get event_path(@event)
     assert_select ".vote-step-done", 5
     assert_select "a[href=?]", event_result_path(@event), "See the event plan"

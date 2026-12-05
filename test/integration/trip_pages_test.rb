@@ -20,6 +20,7 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     assert_select "a", "Sign up"
     assert_select ".card-ad", 0
     assert_select "a.home-me", 0
+    assert_select "nav a.brand-logo img.brand-mark[src*=aidonow-mark]"
   end
 
   test "home lists upcoming trips and history, with a new trip button" do

@@ -74,6 +74,12 @@ class InviteLinkTest < ActionDispatch::IntegrationTest
     assert_redirected_to event_path(@event)
   end
 
+  test "the invite form keeps what you type on a live refresh, but isn't permanent (so a refresh can remove it)" do
+    sign_in @org
+    get event_path(@event)
+    assert_select "#invite_friend_form:not([data-turbo-permanent])[data-action*='turbo:before-morph-element->friend-search#keepWhileTyping']"
+  end
+
   test "once the vote is launched, the organizer can no longer invite" do
     @event.update_columns(vote_deadline: 12.hours.from_now)
     sign_in @org

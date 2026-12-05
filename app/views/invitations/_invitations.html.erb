@@ -65,9 +65,10 @@
   </div>
 
   <h3 class="section-title" style="font-size: 16px;">Invite a friend</h3>
-  <%# turbo-permanent: a live refresh doesn't wipe what you're typing %>
+  <%# A live refresh doesn't wipe what you're typing (friend-search#keepWhileTyping), but removes the form
+      once invitations close. Not data-turbo-permanent: a refresh never removes a permanent element. %>
   <%= form_with url: event_invitations_path(event), scope: :invitation, id: "invite_friend_form",
-                data: { turbo_permanent: true, controller: "friend-search",
+                data: { controller: "friend-search", action: "turbo:before-morph-element->friend-search#keepWhileTyping",
                         friend_search_url_value: suggestions_event_invitations_path(event) } do |f| %>
     <div class="d-flex gap-2 position-relative">
       <%= f.hidden_field :user_id, data: { friend_search_target: "userId" } %>

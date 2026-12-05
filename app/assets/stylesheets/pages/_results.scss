@@ -220,235 +220,214 @@ $results-card-shadow:   4px 4px 0 $ink;
   }
 
   // ---------------------------------------------------------
-  // Programme : une section = un bloc de type "journée" du prototype
-  // (aujourd'hui "Where to eat" / "What to do", demain un jour daté)
+  // Programme : une frise par jour
+  //   [heure]  [vignette]  [nom ★, détails, raisons, horaires]
+  //   un trait continu relie les vignettes, les trajets sont écrits dessus.
+  //   Une seule couleur par jour (titre, trait, vignettes), le reste en encre / gris.
   // ---------------------------------------------------------
-  .results-day {
-    & + .results-day { margin-top: 24px; }
+  $plan-time-w: 46px;
+  $plan-icon-w: 34px;
+  $plan-gap: 12px;
+
+  .plan-day {
+    --day: #{$results-day-coral};
+    --day-tint: #{mix($results-day-coral, #fff, 16%)};
+    padding-top: 16px;
+    border-top: 1px solid $line;
+    & + .plan-day { margin-top: 26px; }
   }
 
-  .results-day-header {
+  @each $color in $avatar-colors {
+    .plan-tone-#{index($avatar-colors, $color) - 1} {
+      --day: #{$color};
+      --day-tint: #{mix($color, #fff, 16%)};
+    }
+  }
+
+  .plan-day-header {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
 
   .results-day-title {
     margin: 0;
     font-family: $brand-font;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 800;
-    line-height: 1.3;
-    color: $results-day-coral;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--day, #{$ink});
   }
 
-  // Lien "🗺️ Route" aligné à droite (affiché seulement si une URL existe)
+  // Lien "🗺️ Route" aligné à droite
   .results-day-route {
     flex-shrink: 0;
-    color: $coral;
-    font-size: 12.5px;
-    font-weight: 700;
-    text-decoration: none;
-    &:hover, &:focus-visible { text-decoration: underline; color: $coral; }
-  }
-
-  .results-steps {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-
-    > li + li { margin-top: 14px; }
-  }
-
-  // Étape :
-  //   [vignette] [heure        ]
-  //              [n° + nom     ]
-  //              [créneau, prix]
-  //   [description + note sur toute la largeur]
-  // L'heure n'a plus de colonne dédiée : le nom et la description
-  // récupèrent cette largeur et partent plus à gauche.
-  .results-step {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr);
-    grid-template-areas:
-      "icon head"
-      "details details";
-    align-items: center;
-    column-gap: 12px;
-  }
-
-  .results-step-icon    { grid-area: icon; }
-  .results-step-head    { grid-area: head; min-width: 0; }
-  .results-step-details { grid-area: details; min-width: 0; margin-top: 2px; }
-  .results-step-body    { min-width: 0; } // ancien partial _step (non rendu)
-
-  // Horaire : juste sous la date du jour, au-dessus du nom
-  .results-step-time {
-    display: block;
-    margin-bottom: 2px;
     color: $muted;
     font-size: 12.5px;
     font-weight: 700;
-    line-height: 1.2;
-  }
-
-  .results-step-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    font-size: 17px;
-    line-height: 1;
-  }
-
-  // Pastels des vignettes du prototype
-  $results-tile-colors: #F1CCA7, #C6A7F1, #F1C0A7, #F1DEA7, #A7D8F1, #A7F1A7;
-  @each $color in $results-tile-colors {
-    .results-step-icon-#{index($results-tile-colors, $color) - 1} { background-color: $color; }
-  }
-
-  .results-step-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  // Pastille numérotée (couleur du jour)
-  .results-step-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background-color: $results-day-coral;
-    color: $surface;
-    font-size: 10.5px;
-    font-weight: 800;
-    line-height: 1;
-  }
-
-  .results-step-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: $ink;
-    font-size: 18px;
-    font-weight: 700;
-    text-decoration: none;
-    &:hover, &:focus-visible { color: $coral; }
-  }
-
-  .results-step-tie {
-    flex-shrink: 0;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background-color: $sun;
-    color: $results-sun-ink;
-    font-size: 10.5px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: .3px;
-  }
-
-  .results-step-meta,
-  .results-step-score {
-    margin: 2px 0 0;
-    color: $muted;
-    font-size: 11.5px;
-    line-height: 1.35;
-  }
-
-  .results-step-score strong { color: $ink; }
-
-  // Déplacement entre deux étapes ("🚶 3 min walk") avec le filet vertical
-  .results-travel {
-    position: relative;
-    margin: 6px 0 -4px;
-    padding: 4px 0 4px 46px; // texte aligné sur le nom (34px vignette + 12px)
-    color: $muted;
-    font-size: 12px;
-
-    &::before {
-      content: "";
-      position: absolute;
-      left: 16px;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      border-radius: 1px;
-      background-color: $line;
-    }
-  }
-
-  .results-unrated {
-    margin: 12px 0 0;
-    color: $muted;
-    font-size: 12.5px;
-  }
-
-  // Une couleur par jour, dans l'ordre de la palette avatar :
-  // jour 1 corail, jour 2 bleu (comme le prototype), puis vert, ocre…
-  @each $color in $avatar-colors {
-    .results-day-tone-#{index($avatar-colors, $color) - 1} {
-      .results-day-title { color: $color; }
-      .results-step-num  { background-color: $color; }
-    }
-  }
-
-  // Description de l'IA ("📍 200 m from Tate Modern"), une raison par ligne
-  .results-step-desc {
-    list-style: none;
-    margin: 6px 0 0;
-    padding: 0;
-    color: $ink;
-    font-size: 16px;
-    line-height: 1.4;
-
-    li + li { margin-top: 2px; }
-  }
-
-  .results-travel a {
-    color: $muted;
     text-decoration: none;
     &:hover, &:focus-visible { color: $coral; text-decoration: underline; }
   }
 
-  // Jour sans place disponible
-  .results-day-empty {
+  .plan-timeline,
+  .plan-list {
+    position: relative;
+    list-style: none;
     margin: 0;
-    padding: 10px 14px;
-    border: 1.5px dashed $line;
-    border-radius: 14px;
-    color: $muted;
-    font-size: 13px;
+    padding: 0;
   }
 
-  // Avertissement : horaires = créneaux suggérés
-  .results-note {
-    margin: -8px 0 18px;
-    padding: 8px 12px;
-    border-radius: 12px;
-    background-color: $surface-2;
+  // Le trait de la journée, au centre des vignettes
+  .plan-timeline::before {
+    content: "";
+    position: absolute;
+    left: $plan-time-w + $plan-gap + $plan-icon-w * 0.5 - 1px;
+    top: 17px;
+    bottom: 17px;
+    width: 2px;
+    border-radius: 1px;
+    background-color: var(--day-tint);
+  }
+
+  .plan-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: $plan-time-w $plan-icon-w minmax(0, 1fr);
+    column-gap: $plan-gap;
+    align-items: start;
+    & + .plan-row { margin-top: 18px; }
+  }
+
+  // Liste sans heures ("Also liked") : pas de colonne horaire
+  .plan-list .plan-row { grid-template-columns: $plan-icon-w minmax(0, 1fr); }
+
+  .plan-time {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-top: 2px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+
+    strong { color: $ink; font-size: 15px; font-weight: 800; }
+    span   { color: $muted; font-size: 12px; }
+  }
+
+  .plan-icon {
+    position: relative; // au-dessus du trait
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: $plan-icon-w;
+    height: $plan-icon-w;
+    border-radius: 10px;
+    background-color: var(--day-tint, #{$surface-2});
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .plan-body { min-width: 0; padding-top: 1px; }
+
+  .plan-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .results-step-name {
+    min-width: 0;
+    color: $ink;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    &:hover, &:focus-visible { color: $coral; }
+  }
+
+  .plan-score {
+    flex-shrink: 0;
     color: $muted;
-    font-size: 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .plan-meta {
+    margin: 2px 0 0;
+    color: $muted;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .plan-reasons {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    color: $ink;
+    font-size: 14px;
     line-height: 1.4;
+    li + li { margin-top: 2px; }
+  }
+
+  .plan-note {
+    margin: 6px 0 0;
+    color: $muted;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  // Arrivée / départ : une étape légère
+  .plan-edge .plan-icon { background-color: $surface-2; }
+  .plan-edge-label {
+    display: inline-block;
+    padding-top: 7px;
+    color: $muted;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  // Trajet entre deux étapes, écrit sur le trait
+  .plan-travel {
+    margin: 8px 0;
+    padding-left: $plan-time-w + $plan-gap + $plan-icon-w + $plan-gap;
+    font-size: 12.5px;
+
+    a {
+      color: $muted;
+      text-decoration: none;
+      &:hover, &:focus-visible { color: $coral; text-decoration: underline; }
+    }
+  }
+
+  // Journée sans étape
+  .plan-free {
+    margin: 0;
+    padding-left: $plan-time-w + $plan-gap + $plan-icon-w + $plan-gap;
+    color: $muted;
+    font-size: 13px;
+    font-style: italic;
+  }
+  p.plan-free { padding-left: 0; }
+  .plan-timeline .plan-free { margin: 12px 0; }
+
+  .results-unrated {
+    margin: 16px 0 0;
+    color: $muted;
+    font-size: 12.5px;
   }
 
   // Places appréciées sans créneau : titre neutre
   .results-extras {
-    padding-top: 18px;
+    margin-top: 26px;
+    padding-top: 16px;
     border-top: 1px solid $line;
     .results-day-title { color: $ink; }
 
     // Titre cliquable (details/summary) : replié par défaut
-    summary.results-day-header {
+    summary.plan-day-header {
       align-items: center;
       margin-bottom: 0;
       padding: 6px 0;
@@ -475,7 +454,7 @@ $results-card-shadow:   4px 4px 0 $ink;
     }
 
     .results-extras-toggle[open] {
-      summary.results-day-header { margin-bottom: 14px; }
+      summary.plan-day-header { margin-bottom: 16px; }
       .results-extras-arrow { transform: rotate(45deg); }
     }
   }
@@ -497,40 +476,6 @@ $results-card-shadow:   4px 4px 0 $ink;
       margin: 4px 0 0;
       font-size: 12.5px;
       font-weight: 400;
-    }
-  }
-
-  // ---------------------------------------------------------
-  // État vide : pas encore de résultat
-  // ---------------------------------------------------------
-  .results-empty {
-    text-align: center;
-    padding: 24px 4px 8px;
-
-    .results-empty-icon {
-      font-size: 42px;
-      line-height: 1;
-      margin-bottom: 14px;
-    }
-
-    h3 {
-      color: $ink;
-      font-family: $brand-font;
-      font-size: 19px;
-      font-weight: 700;
-      margin: 0 0 10px;
-    }
-
-    p {
-      color: $muted;
-      font-size: 15px;
-      line-height: 1.55;
-      margin: 0 0 8px;
-    }
-
-    .results-btn {
-      margin-top: 14px;
-      min-width: 200px;
     }
   }
 
