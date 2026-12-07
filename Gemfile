@@ -78,4 +78,4 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "openai", "~> 1.3"
+gem "openai", "~> 1.5"
