@@ -22,7 +22,7 @@
     <div class="flex-grow-1">
       <div class="person-name"><%= display_name(invitation.user, you: true) %></div>
       <% if invitation.declined? %>
-        <div class="person-status status-no">Can't make it</div>
+        <div class="person-status status-no">Declined</div>
       <% elsif voted_ids.include?(invitation.user_id) %>
         <div class="person-status status-ok">Voted</div>
       <% elsif shared_ids.include?(invitation.user_id) %>

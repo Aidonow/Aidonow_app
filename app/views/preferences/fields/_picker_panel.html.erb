@@ -1,0 +1,23 @@
+<%# The "+" of a section (chip-picker): round button to put at the end of the chips, then the panel with the rest
+    of the list and a field to type another one. Rendered twice: part: :button, then part: :panel.
+    locals: part, title, others ([{ key:, emoji:, name: }]) %>
+<% if part == :button %>
+  <button type="button" class="chip chip-add" data-chip-picker-target="button" data-action="chip-picker#toggle"
+          aria-expanded="false" aria-label="More: <%= title %>" title="More">+</button>
+<% else %>
+  <div class="food-panel" hidden data-chip-picker-target="panel">
+    <div class="chip-group" data-chip-picker-target="options">
+      <% others.each do |c| %>
+        <button type="button" class="chip chip-pick" data-action="chip-picker#pick"
+                data-key="<%= c[:key] %>" data-emoji="<%= c[:emoji] %>" data-name="<%= c[:name] %>">
+          <% if c[:emoji].present? %><span class="emoji"><%= c[:emoji] %></span><% end %> <%= c[:name] %>
+        </button>
+      <% end %>
+    </div>
+    <span class="chip-add-form mt-2">
+      <input type="text" maxlength="<%= Preference::CUSTOM_LENGTH %>" class="chip-add-input" placeholder="Other…"
+             aria-label="Type another" data-chip-picker-target="input" data-action="keydown->chip-picker#key">
+      <button type="button" class="chip chip-ink" data-action="chip-picker#add">Add</button>
+    </span>
+  </div>
+<% end %>

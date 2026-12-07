@@ -11,9 +11,9 @@ class User < ApplicationRecord
   has_one :profile, -> { where(event_id: nil) }, class_name: "Preference"
   has_many :votes, dependent: :destroy
 
-  # Pictures the user can pick in their profile: app/assets/images/avatars/avatar-<name>.png
-  AVATARS = %w[citadine enfant nomade photographe plagiste plongeur
-               polaire randonneuse routard safari senior surfeur].freeze
+  # Pictures the user can pick in their profile: app/assets/images/avatars/<name>.webp (Aido first)
+  AVATARS = (["aido"] + (Dir[Rails.root.join("app/assets/images/avatars/*.webp")]
+                           .map { |f| File.basename(f, ".webp") }.sort - ["aido"])).freeze
 
   validates :username, presence: true, length: { maximum: 30 }
   validates :avatar, inclusion: { in: AVATARS }, allow_blank: true
@@ -45,7 +45,7 @@ class User < ApplicationRecord
   end
 
   def avatar_path
-    "avatars/avatar-#{avatar}.png" if AVATARS.include?(avatar)
+    "avatars/#{avatar}.webp" if AVATARS.include?(avatar)
   end
 
   def initial

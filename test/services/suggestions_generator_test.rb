@@ -23,7 +23,7 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
   test "prompt has the city and the preferences, anonymously" do
     prompt = SuggestionsGenerator.new(@event, client: @client).prompt
     assert_includes prompt, "Destination: London"
-    assert_includes prompt, "Likes: Lebanese | Avoids: Japanese | Interests: Culture | Constraints: With children"
+    assert_includes prompt, "Likes: Lebanese | Interests: Culture | Constraints: With children"
     assert_includes prompt, "Budget: $ | Personal note: no spicy food"
     assert_includes prompt, "1 other person has not shared preferences yet"
     assert_no_match(/lea@test\.io|hugo/, prompt)
@@ -36,7 +36,7 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     assert_includes prompt, "Nature (1) → parks"
     assert_includes prompt, "Lowest budget in the group, the limit for every place: $ ($0–20 per person, cheap"
     assert_includes prompt, "Hard constraints for every place: With children"
-    assert_includes prompt, "Foods to avoid: Japanese"
+    assert_no_match(/avoid|Japanese/i, prompt, "\"I avoid\" was removed: the old choice is dropped")
     assert_includes prompt, "2 people wrote a personal note"
     assert_includes prompt, "Personal note: long walks"
   end

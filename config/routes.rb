@@ -1,5 +1,5 @@
 Rails.application.routes.draw do
-  devise_for :users
+  devise_for :users, controllers: { registrations: "users/registrations" }
   root to: "pages#home"
 
   get "up" => "rails/health#show", as: :rails_health_check
@@ -27,6 +27,7 @@ Rails.application.routes.draw do
     resources :votes, only: [:create]
     end
   resource :profile, only: [:show, :update] # /profile, the current user's own
+  resource :avatar, only: [:show, :update], path: "account/avatar" # /account/avatar, picture picker
 end
 
 # POST	users	create

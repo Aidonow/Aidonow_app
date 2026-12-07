@@ -16,12 +16,12 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
     get edit_event_preference_path(@event)
     assert_response :success
     assert_select ".invite-banner h1", /Lea invited you to London/
-    assert_select "[data-controller=tri-chip]", Preference::FOODS.size + 1 # + the "+" template
+    assert_select "[data-controller=like-chip]", 2 * Preference::FOOD_SHOWN + 2 # + the 2 "+" templates
 
     patch event_preference_path(@event), params: { preference: {
       interests: ["", "nature", "terrace", "hacking"],
       constraints: ["", "dog"],
-      foods: { "japanese" => "avoid", "italian" => "like", "british" => "", "pizza" => "like" },
+      foods: { "korean" => "like", "italian" => "like", "british" => "", "pizza" => "like" },
       budgets: "$$", notes: "Long walks please", message: "Arriving Saturday 10:30"
     } }
     assert_redirected_to event_path(@event)
@@ -29,8 +29,8 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
     pref = @event.preferences.find_by(user: @guest)
     assert_equal %w[nature terrace hacking], pref.interests # "hacking" = typed with the + button
     assert_equal %w[dog], pref.constraints
-    assert_equal({ "japanese" => "avoid", "italian" => "like", "pizza" => "like" }, pref.foods)
-    assert_equal %w[italian pizza], pref.liked_foods
+    assert_equal({ "korean" => "like", "italian" => "like", "pizza" => "like" }, pref.foods)
+    assert_equal %w[korean italian pizza], pref.liked_foods
     assert_equal "accepted", @invitation.reload.status
 
     follow_redirect!
@@ -40,7 +40,10 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
     get edit_event_preference_path(@event)
     assert_select "h1.page-title", /My profile for London/
     assert_select "#interest_nature[checked]"
-    assert_select "input[name='preference[foods][japanese]'][value=avoid]"
+    assert_select ".food-section .chip-group input[name='preference[foods][korean]'][value=like]", 1,
+                  "a liked food outside the first 5 stays visible"
+    assert_select ".chip-pick[data-key=korean]", 0
+    assert_select ".food-section .chip-group input[name='preference[foods][pizza]'][value=like]", 1, "typed food"
   end
 
   test "invalid budget re-renders the form" do
@@ -55,18 +58,28 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "food & drinks and activities styles are chosen for the event, unknown ones dropped" do
+  test "food & drinks and activities: 3 chips shown, + for the rest or a typed one sent to the AI" do
     sign_in @guest
     get edit_event_preference_path(@event)
-    assert_select "input[name='preference[eat_styles][]'][type=checkbox]", Preference::EAT_STYLES.size
-    assert_select "input[name='preference[activity_styles][]'][type=checkbox]", Preference::ACTIVITY_STYLES.size
+    shown = ->(field) { css_select(".chip-group > .chip-check input[name='preference[#{field}][]']").map { |i| i["value"] } }
+    assert_equal %w[restaurant takeaway bar_pub], shown.(:eat_styles)
+    assert_equal %w[museums nature shopping], shown.(:activity_styles)
+    assert_select "[data-controller~=chip-picker]", 4 # 2 food sections + the 2 styles
+    assert_select ".chip-pick[data-key=brunch]", 1 # the rest of the list is in "+"
+    assert_select ".chip-pick[data-key=restaurant]", 0
 
     patch event_preference_path(@event), params: { preference: {
-      eat_styles: ["", "bar_pub", "takeaway", "hacking"], activity_styles: ["", "museums"]
+      eat_styles: ["", "bar_pub", "brunch", " Rooftop   bars "], activity_styles: ["", "museums"]
     } }
     pref = @event.preferences.find_by(user: @guest)
-    assert_equal %w[bar_pub takeaway], pref.eat_styles
+    assert_equal ["bar_pub", "brunch", "Rooftop bars"], pref.eat_styles
     assert_equal %w[museums], pref.activity_styles
+    assert_match "Food & drinks: Bar / Pub, Brunch, Rooftop bars", pref.prompt_details.map { |k, v| "#{k}: #{v}" }.join("\n")
+    assert_includes SuggestionsGenerator.new(@event, client: FakeOpenAIClient.new).prompt, "Rooftop bars (1) → places that fit \"Rooftop bars\""
+
+    get edit_event_preference_path(@event) # a chosen style outside the 3 stays shown, the typed one too
+    assert_equal ["restaurant", "takeaway", "bar_pub", "brunch", "Rooftop bars"], shown.(:eat_styles)
+    assert_select ".chip-pick[data-key=brunch]", 0
 
     patch event_preference_path(@event), params: { preference: { eat_styles: [""] } } # all unchecked
     assert_equal [], pref.reload.eat_styles
@@ -76,7 +89,7 @@ class PreferencesFlowTest < ActionDispatch::IntegrationTest
     @event.update!(kinds: %w[eat])
     sign_in @guest
     get edit_event_preference_path(@event)
-    assert_select "input[name='preference[eat_styles][]'][type=checkbox]", Preference::EAT_STYLES.size
+    assert_select ".chip-group > .chip-check input[name='preference[eat_styles][]']", 3
     assert_select "input[name='preference[activity_styles][]']", 0
   end
 

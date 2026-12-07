@@ -108,7 +108,7 @@ class SuggestionsGenerator
 
     Preferences: use only those in the message. Never add a diet, constraint or taste that nobody gave.
     Rules, by priority:
-    1. Hard constraints, diets and foods to avoid listed in the group summary: never break one.
+    1. Hard constraints and diets listed in the group summary: never break one.
     2. Budget: the lowest budget in the summary is a hard limit, per person, for every restaurant and paid activity:
        its usual price per person stays under it, and its price level is never above that budget's level.
        Free activities always fit.
@@ -137,7 +137,7 @@ class SuggestionsGenerator
   PROMPT
 
   # Swappable in tests: SuggestionsGenerator.client_builder = -> { FakeClient.new }
-  class_attribute :client_builder, default: -> { OpenAI::Client.new } # reads OPENAI_API_KEY
+  class_attribute :client_builder, default: -> { OpenAI::Client.new(**Event::AI_CLIENT) } # reads OPENAI_API_KEY
 
   def initialize(event, client: nil)
     @event = event
@@ -277,13 +277,13 @@ class SuggestionsGenerator
     Preference::STYLES.each do |kind, (field, options)|
       next unless @event.wants?(kind)
 
-      style_counts = preferences.flat_map(&field).select { |key| options.key?(key) } # skip retired styles
-                                .tally.sort_by { |_, n| -n }
+      style_counts = preferences.flat_map(&field).tally.sort_by { |_, n| -n }
       next if style_counts.empty?
 
       lines << "- #{kind == 'eat' ? 'Food & drinks' : 'Activities'} wanted (people who chose it → what to look for):"
       style_counts.each do |key, n|
-        lines << "  - #{Preference.name_for(options, key)} (#{n}) → #{STYLE_HINTS.fetch(key)}"
+        name = Preference.name_for(options, key) # typed styles are plain text
+        lines << "  - #{name} (#{n}) → #{STYLE_HINTS.fetch(key, "places that fit \"#{name}\"")}"
       end
     end
 
@@ -306,12 +306,6 @@ class SuggestionsGenerator
     if constraints.any?
       names = constraints.map { |k| Preference.name_for(Preference::CONSTRAINTS, k) }
       lines << "- Hard constraints for every place: #{names.join(', ')}"
-    end
-
-    avoided = preferences.flat_map(&:avoided_foods).uniq
-    if avoided.any?
-      names = avoided.map { |k| Preference.name_for(Preference::FOODS, k) }
-      lines << "- Foods to avoid: #{names.join(', ')}"
     end
 
     notes = preferences.count { |p| p.notes.present? }

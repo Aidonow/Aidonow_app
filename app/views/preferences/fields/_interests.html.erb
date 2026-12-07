@@ -1,11 +1,12 @@
 <%# locals: preference %>
-<div class="chip-group" data-controller="chip-adder" data-chip-adder-max-value="<%= Preference::CUSTOM_MAX - preference.custom(:interests, Preference::INTERESTS).size %>">
+<div class="chip-group" data-controller="chip-adder chip-jiggle" data-action="chip-jiggle:removed->chip-adder#stash" data-chip-adder-max-value="<%= Preference::CUSTOM_MAX %>">
   <% (Preference::INTERESTS.keys + preference.custom(:interests, Preference::INTERESTS)).each_with_index do |key, i| %>
     <%= render "preferences/fields/check_chip", field: :interests, key: key, id: (Preference::INTERESTS.key?(key) ? "interest_#{key}" : "interest_custom_#{i}"),
-               label: Preference.label_for(Preference::INTERESTS, key), checked: preference.interests.include?(key) %>
+               label: Preference.label_for(Preference::INTERESTS, key), checked: preference.interests.include?(key),
+               custom: !Preference::INTERESTS.key?(key) %>
   <% end %>
   <%= hidden_field_tag "preference[interests][]", "", id: nil %>
   <%= render layout: "preferences/fields/adder" do %>
-    <%= render "preferences/fields/check_chip", field: :interests, key: "__VALUE__", label: "__VALUE__", checked: true, id: "__ID__" %>
+    <%= render "preferences/fields/check_chip", field: :interests, key: "__VALUE__", label: "__VALUE__", checked: true, id: "__ID__", custom: true %>
   <% end %>
 </div>

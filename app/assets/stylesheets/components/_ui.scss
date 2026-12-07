@@ -50,9 +50,61 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
 }
 .card-hero-title { font-size: 26px; font-weight: 800; letter-spacing: -.6px; margin: .25rem 0; }
 .card-title-sm   { font-size: 22px; font-weight: 800; letter-spacing: -.4px; margin-bottom: .15rem; }
-// Event card: "Organizer" + avatar at the top right, trip dates under the title
+// Event card: "by" + organizer at the top right, trip dates under the title
 .card-organizer { display: inline-flex; align-items: center; gap: .4rem; }
 .card-dates     { font-size: 14px; }
+.card-duration  { color: $muted; }
+
+// Home trip card: a colour bar per trip, members and status at the bottom
+.trip-card {
+  position: relative;
+  overflow: hidden;
+  padding-left: 1.4rem;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+  &::before { // the trip's colour bar
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 6px;
+    background: var(--trip);
+  }
+  &.card-ad:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba($ink, .08); }
+}
+@each $color in $avatar-colors {
+  .card-tone-#{index($avatar-colors, $color) - 1} { --trip: #{$color}; }
+}
+.trip-card-invite { border-color: $coral; }
+.trip-card-past {
+  --trip: #{$line};
+  .card-title-sm, .card-hero-title, .card-dates { opacity: .7; }
+}
+.trip-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1.5px dashed $line;
+}
+.trip-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem .7rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: $surface-2;
+  color: $ink;
+  &::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+}
+.trip-status-profiles { background: $surface-2; color: #8A4B12; }
+.trip-status-ai       { background: #EEE7FD; color: #5B34B8; }
+.trip-status-votes    { background: #FFF1C2; color: #7A5B00; }
+.trip-status-plan     { background: #FFE6D5; color: #A3480F; }
+.trip-status-done     { background: $mint; color: #0E5E47; }
 
 .add-tile {
   display: block;
@@ -136,10 +188,6 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
   &:hover { border-color: $ink; }
 }
 .chip-option.chip-sun   { background: $sun; border-color: $sun; color: #3F3100; }
-.chip-option.chip-avoid { color: $red; border-color: rgba($red, .35);
-  .emoji { display: none; }
-  &::before { content: "🚫"; }
-}
 
 // Checkbox rendered as chip
 .chip-check, .chip-radio {
@@ -156,6 +204,75 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
 .budget-options > .chip-add[hidden], .budget-options > .chip-radio[hidden] { display: none; }
 .budget-exact-amount { width: 10.5rem; font-variant-numeric: tabular-nums; } // fits "9 999 999 999"
 .budget-exact-currency { width: auto; padding-right: .5rem; background: $surface; }
+// Preference forms (profile, trip): every choice in columns of the same width.
+// A long label goes on two lines. "+" is a round button at the chips' height.
+// ---- Sizes to tweak ----
+$pref-chip-min-w: 150px;   // computer: a column is at least this wide (720px page → 4 columns)
+$pref-cols-mobile: 3;      // phone: number of columns
+$pref-mobile-max: 575.98px; // "phone" = narrower than this
+$pref-chip-h: 2.4rem;      // chip height, and the "+" diameter
+$pref-budget-chip-w: 4.5rem; // $ / $$ / $$$ (as wide as "$$$"); the exact amount follows its text
+.pref-form {
+  .chip-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax($pref-chip-min-w, 1fr));
+    gap: .5rem;
+  }
+  .chip-group > span:not(.chip-add-form) { display: flex; position: relative; }
+  .chip-group .chip-option, .chip-group .chip-pick {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .chip-option, .chip-pick { min-height: $pref-chip-h; border-radius: 18px; -webkit-touch-callout: none; user-select: none; }
+  .chip-add {
+    width: $pref-chip-h;
+    height: $pref-chip-h;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .chip-group > .chip-add { justify-self: start; align-self: start; }
+  .chip-group > .chip-add-form { grid-column: 1 / -1; }
+
+  .budget-option .chip-option { width: $pref-budget-chip-w; justify-content: center; }
+  .budget-options > .chip-add { align-self: flex-start; }
+
+  @media (max-width: $pref-mobile-max) {
+    .chip-group { grid-template-columns: repeat($pref-cols-mobile, minmax(0, 1fr)); gap: .4rem; }
+    .chip-group .chip-option, .chip-group .chip-pick { padding: .3rem .4rem; font-size: 12.5px; gap: .2rem; }
+  }
+}
+
+// Long press on a choice: the removable ones wiggle with a red cross (chip-jiggle)
+@keyframes chip-wiggle {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50%      { transform: rotate(1.5deg); }
+}
+.chip-editing [data-removable] { animation: chip-wiggle .28s ease-in-out infinite; }
+.chip-editing [data-removable]:nth-child(even) { animation-delay: -.14s; }
+.chip-x {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: $red;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip-editing [data-removable] { animation: none; }
+}
 .person-message { font-size: 13px; font-style: italic; margin-top: .15rem; }
 .page-title .brand-ai { color: $coral; }
 
@@ -187,6 +304,27 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
   color: $muted;
   cursor: pointer;
   &:hover { border-color: $coral; color: $coral; }
+}
+.chip-add.chip-add-open { border-color: $coral; color: $coral; border-style: solid; }
+
+// Food "+": the rest of the list and a field for another food
+.food-panel {
+  margin-top: .6rem;
+  padding: .75rem;
+  border-radius: 14px;
+  background: $surface;
+  border: 1px solid $line;
+  &[hidden] { display: none; }
+  .chip-group:empty { display: none; }
+}
+.chip-pick {
+  @extend .chip;
+  background: transparent;
+  border: 1.5px dashed $line;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  &:hover { border-color: $coral; border-style: solid; }
 }
 .chip-add-form { display: inline-flex; gap: .35rem; align-items: center; }
 .chip-add-form[hidden] { display: none; }

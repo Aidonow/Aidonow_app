@@ -4,8 +4,8 @@ class PagesController < ApplicationController
   def home
     return unless user_signed_in?
 
-    events = policy_scope(Event).preload(:user, invitations: :user).order(:time_from)
+    # Last updated first, in both sections
+    events = policy_scope(Event).preload(:user, invitations: :user).order(updated_at: :desc)
     @upcoming, @history = events.partition(&:upcoming?)
-    @history.reverse!
   end
 end

@@ -63,6 +63,9 @@ class InvitationsController < ApplicationController
   # PATCH /invitations/:id  (invitee accepts or declines)
   def update
     if @invitation.update(status: params.dig(:invitation, :status))
+      # Declining takes you off the trip: back home, the trip is no longer yours to see
+      return redirect_to root_path, notice: "Invitation declined.", status: :see_other if @invitation.declined?
+
       redirect_to @invitation.event, notice: "Invitation #{@invitation.status}.", status: :see_other
     else
       redirect_to @invitation.event, alert: "Invalid answer.", status: :see_other

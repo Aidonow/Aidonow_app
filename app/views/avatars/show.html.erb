@@ -1,0 +1,35 @@
+<%# Picture picker: the big avatar at the top follows the choice before saving (avatar-preview) %>
+<div class="container page" data-controller="avatar-preview">
+  <h1 class="page-title">Profile picture</h1>
+
+  <div class="avatar-preview" data-avatar-preview-target="current">
+    <%= avatar(current_user, size: :xl) %>
+  </div>
+
+  <%= form_with url: avatar_path, method: :patch, id: "avatar-form" do %>
+    <div class="avatar-picker" role="radiogroup" aria-label="Profile picture">
+      <label class="avatar-choice" title="My initial">
+        <%= radio_button_tag :avatar, "", current_user.avatar.blank?, id: "avatar_none",
+                             data: { action: "avatar-preview#pick" } %>
+        <span class="avatar-initial avatar-c<%= current_user.id % ApplicationHelper::AVATAR_COLORS %>"><%= current_user.initial %></span>
+      </label>
+      <% User::AVATARS.each do |name| %>
+        <label class="avatar-choice" title="<%= name.tr('-', ' ').capitalize %>">
+          <%= radio_button_tag :avatar, name, current_user.avatar == name, id: "avatar_#{name}",
+                               data: { action: "avatar-preview#pick" } %>
+          <%= image_tag "avatars/#{name}.webp", alt: name.tr("-", " ").capitalize, loading: "lazy" %>
+        </label>
+      <% end %>
+    </div>
+    <% current_user.errors.full_messages_for(:avatar).each do |msg| %>
+      <div class="invalid-feedback d-block"><%= msg %></div>
+    <% end %>
+  <% end %>
+</div>
+
+<div class="action-bar">
+  <div class="container d-flex align-items-center gap-3">
+    <%= link_to "Cancel", edit_user_registration_path, class: "btn-link-ink" %>
+    <button type="submit" form="avatar-form" class="btn btn-primary btn-lg flex-grow-1">Save</button>
+  </div>
+</div>

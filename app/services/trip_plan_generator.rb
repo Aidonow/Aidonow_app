@@ -82,7 +82,7 @@ class TripPlanGenerator
   PROMPT
 
   # Swappable in tests: TripPlanGenerator.client_builder = -> { FakeOpenAIClient.new(answer: ...) }
-  class_attribute :client_builder, default: -> { OpenAI::Client.new }
+  class_attribute :client_builder, default: -> { OpenAI::Client.new(**Event::AI_CLIENT) }
 
   # places: ResultPlanBuilder::Ranked, the places liked enough to be planned
   def initialize(event, places:, client: nil)

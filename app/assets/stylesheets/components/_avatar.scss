@@ -75,3 +75,17 @@ img.avatar-img {
   input:focus-visible + img,
   input:focus-visible + .avatar-initial { outline: 2px solid $coral; outline-offset: 2px; }
 }
+
+
+// My account: the avatar opens the picture picker
+.account-avatar {
+  display: flex; flex-direction: column; align-items: center; gap: .35rem;
+  width: fit-content; margin: 0 auto 1.5rem;
+  text-decoration: none;
+  .avatar-initial { transition: box-shadow .15s; }
+  &:hover .avatar-initial { box-shadow: 0 0 0 3px $coral; }
+}
+.account-avatar-link { color: $coral; font-size: 14px; font-weight: 700; }
+
+// Picture picker page: the chosen picture, big, above the grid
+.avatar-preview { display: flex; justify-content: center; margin-bottom: 1.5rem; }

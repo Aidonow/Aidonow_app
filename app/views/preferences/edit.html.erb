@@ -11,7 +11,7 @@
 
   <div class="note mb-4">🔒 Your profile goes to the AI, not to the group.</div>
 
-  <%= simple_form_for @preference, url: event_preference_path(@event), method: :patch, html: { id: "preference-form" } do |f| %>
+  <%= simple_form_for @preference, url: event_preference_path(@event), method: :patch, html: { id: "preference-form", class: "pref-form" } do |f| %>
     <%= f.error_notification %>
 
     <% if @preference.persisted? && !@preference.shared? %>
@@ -42,6 +42,6 @@
 <div class="action-bar">
   <div class="container d-flex gap-2">
     <%= link_to "Cancel", event_path(@event), class: "btn btn-ghost btn-lg w-50" %>
-    <button type="submit" form="preference-form" class="btn btn-primary btn-lg w-50">🔒 Share with the AI</button>
+    <button type="submit" form="preference-form" class="btn btn-primary btn-lg w-50">🔒 Share</button>
   </div>
 </div>

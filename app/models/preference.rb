@@ -29,22 +29,27 @@ class Preference < ApplicationRecord
   }.freeze
   # Highest price per person of each $ level, in US dollars ($$$ has no ceiling)
   BUDGET_CEILINGS_USD = { "$" => 20, "$$" => 40, "$$$" => Float::INFINITY }.freeze
-  # Food chips: first the type of food, then cuisines of the world
-  FOOD_TYPES = { "fastfood" => "🍔 Fast food", "vegetarian" => "🌱 Vegetarian", "traditional" => "🍲 Traditional", "Halal"=> "🕌 Halal", "vegan" => "🥗 Vegan", "pizzeria" => "🍕 Pizzeria","kebab" => "🥙 Kebab", "tapas" => "🍤 Tapas","bbq" => "🍖 BBQ",
-                 "steakhouse" => "🥩 Steakhouse", "seafood" => "🦞 Seafood", "streetfood" => "🌯 Street food" }.freeze
+  # Food chips: first the type of food, then cuisines of the world. Tap = "I like".
+  # Each section shows its first 5 (FOOD_SHOWN); the "+" button adds the others or a typed one.
+  FOOD_TYPES = { "fastfood" => "🍔 Fast food", "vegetarian" => "🌱 Vegetarian", "traditional" => "🍲 Traditional",
+                 "Halal" => "🕌 Halal", "seafood" => "🦞 Seafood",
+                 "vegan" => "🥗 Vegan", "pizzeria" => "🍕 Pizzeria", "kebab" => "🥙 Kebab", "tapas" => "🍤 Tapas",
+                 "bbq" => "🍖 BBQ", "steakhouse" => "🥩 Steakhouse", "streetfood" => "🌯 Street food" }.freeze
   # "Local cuisine" = the destination's own cuisine, whatever the city
-  FOOD_CUISINES = { "local" => "📍 Local cuisine", "french" => "🥐 French", "italian" => "🍝 Italian",
-                    "british" => "🥧 British", "spanish" => "🥘 Spanish", "portuguese" => "🐟 Portuguese",
-                    "japanese" => "🍣 Japanese", "chinese" => "🥟 Chinese", "korean" => "🥢 Korean",
-                    "vietnamese" => "🍜 Vietnamese", "thai" => "🍛 Thai", "moroccan" => "🫖 Moroccan",
-                    "lebanese" => "🧆 Lebanese", "mexican" => "🌮 Mexican" }.freeze
+  FOOD_CUISINES = { "local" => "📍 Local cuisine", "italian" => "🍝 Italian", "french" => "🥐 French",
+                    "japanese" => "🍣 Japanese", "mexican" => "🌮 Mexican",
+                    "chinese" => "🥟 Chinese", "indian" => "🍛 Indian", "british" => "🥧 British",
+                    "spanish" => "🥘 Spanish", "portuguese" => "🐟 Portuguese", "korean" => "🥢 Korean",
+                    "vietnamese" => "🍜 Vietnamese", "thai" => "🌶️ Thai", "moroccan" => "🫖 Moroccan",
+                    "lebanese" => "🧆 Lebanese" }.freeze
+  FOOD_SHOWN = 5
   FOODS = FOOD_TYPES.merge(FOOD_CUISINES).freeze
-  FOOD_CHOICES = %w[like avoid].freeze
+  FOOD_CHOICES = %w[like].freeze
   INTERESTS = { "culture" => "🏛️ Culture", "nature" => "🌳 Nature", "foodie" => "🧀 Foodie",
                 "terrace" => "☀️ Terrace", "nightlife" => "🌙 Nightlife", "shopping" => "🛍️ Shopping" }.freeze
 
   # Chosen per event (not in the profile): what kind of places to eat & drink, what kind of activities.
-  # Fast food and street food are not styles: they are already food chips of the profile (like / avoid).
+  # Fast food and street food are not styles: they are already food chips of the profile.
   EAT_STYLES = { "restaurant" => "🍽️ Restaurant", "brasserie" => "🥂 Brasserie / Bistro", "fine_dining" => "✨ Fine dining",
                  "cafe" => "🥐 Café & bakery", "brunch" => "🍳 Brunch", "takeaway" => "🥡 Take away",
                  "bar_pub" => "🍺 Bar / Pub", "cocktail_bar" => "🍸 Cocktail & wine bar",
@@ -54,6 +59,8 @@ class Preference < ApplicationRecord
                       "shopping" => "🛍️ Shopping & markets", "shows" => "🎭 Shows & concerts",
                       "sports" => "⚽ Sports & outdoor", "games" => "🎳 Games & fun", "wellness" => "🧖 Wellness",
                       "workshops" => "🎨 Workshops & classes" }.freeze
+  # Shown by default; "+" adds the others or a typed one (like the food chips)
+  STYLES_SHOWN = { eat_styles: %w[restaurant takeaway bar_pub], activity_styles: %w[museums nature shopping] }.freeze
   # The style list for each kind of suggestion (see Event::KINDS)
   STYLES = { "eat" => [:eat_styles, EAT_STYLES], "activity" => [:activity_styles, ACTIVITY_STYLES] }.freeze
 
@@ -65,7 +72,7 @@ class Preference < ApplicationRecord
   serialize :interests,   coder: JSON, type: Array
   serialize :eat_styles,      coder: JSON, type: Array
   serialize :activity_styles, coder: JSON, type: Array
-  serialize :foods,       coder: JSON, type: Hash # { "japanese" => "like", "korean" => "avoid" }
+  serialize :foods,       coder: JSON, type: Hash # { "japanese" => "like", "Ramen" => "like" }
 
   before_validation :clean_choices
 
@@ -80,7 +87,7 @@ class Preference < ApplicationRecord
   # Readable details for the AI prompt (labels without emoji)
   def prompt_details
     label = ->(options, keys) { keys.map { |k| Preference.name_for(options, k) }.join(", ") }
-    { "Likes" => liked_foods.map { |k| food_name_for_ai(k) }.join(", "), "Avoids" => label.(FOODS, avoided_foods),
+    { "Likes" => liked_foods.map { |k| food_name_for_ai(k) }.join(", "),
       "Interests" => label.(INTERESTS, interests),
       "Food & drinks" => (label.(EAT_STYLES, eat_styles) if wants?("eat")),
       "Activities" => (label.(ACTIVITY_STYLES, activity_styles) if wants?("activity")),
@@ -141,7 +148,6 @@ class Preference < ApplicationRecord
   end
 
   def liked_foods   = foods.select { |_, v| v == "like" }.keys
-  def avoided_foods = foods.select { |_, v| v == "avoid" }.keys
 
   private
 
@@ -151,8 +157,8 @@ class Preference < ApplicationRecord
     self.interests = keep_choices(interests, INTERESTS)
     self.budget_currency = budget_amount ? (budget_currency.presence || "USD") : nil
     self.budgets = nil if budget_amount # one budget: an exact amount replaces the $ chip
-    self.eat_styles = Array(eat_styles).map(&:to_s) & EAT_STYLES.keys # fixed lists: no custom values
-    self.activity_styles = Array(activity_styles).map(&:to_s) & ACTIVITY_STYLES.keys
+    self.eat_styles = keep_choices(eat_styles, EAT_STYLES)
+    self.activity_styles = keep_choices(activity_styles, ACTIVITY_STYLES)
     food_keys = keep_choices((foods || {}).to_h.keys, FOODS)
     self.foods = (foods || {}).to_h.transform_keys { |k| clean_custom(k) || k }
                               .select { |k, v| food_keys.include?(k) && FOOD_CHOICES.include?(v) }
