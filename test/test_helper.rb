@@ -2,6 +2,10 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require_relative "support/fake_openai_client"
+require_relative "support/fake_photo_finder"
+
+# Tests never call Google Places
+SuggestionsGenerator.photo_finder_builder = -> { FakePhotoFinder.new }
 
 module ActiveSupport
   class TestCase

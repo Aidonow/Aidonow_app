@@ -1,11 +1,19 @@
 <%# locals: suggestion — one card of the deck (see _deck). No group average: votes stay independent.
-    The cover will hold the place's photo later (Google Places). %>
+    The cover shows the place's Google Places photo when we have one, else a gradient + emoji. %>
 <% my_vote = suggestion.vote_by(current_user) %>
 <% reasons = suggestion.reasons %>
 <article id="<%= dom_id(suggestion) %>" class="deck-card" data-deck-target="card"
          data-action="pointerdown->deck#dragStart">
-  <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %>">
-    <span class="suggestion-emoji"><%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %></span>
+  <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %><%= ' has-photo' if suggestion.photo_url.present? %>">
+    <% if suggestion.photo_url.present? %>
+      <%= image_tag suggestion.photo_url, alt: suggestion.name, class: "suggestion-photo", loading: "lazy",
+                    draggable: false, referrerpolicy: "no-referrer" %>
+      <% if suggestion.photo_attribution.present? %>
+        <span class="suggestion-photo-credit">📷 <%= suggestion.photo_attribution %> · Google</span>
+      <% end %>
+    <% else %>
+      <span class="suggestion-emoji"><%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %></span>
+    <% end %>
     <span class="suggestion-kind"><%= suggestion.kind == "eat" ? "Restaurant" : "Activity" %></span>
     <span class="deck-stamp" aria-hidden="true"></span>
   </div>

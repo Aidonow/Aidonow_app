@@ -20,8 +20,14 @@ class Suggestion < ApplicationRecord
     votes.find { |v| v.user_id == user.id }
   end
 
+  # "Borough Market, Southwark, London": what we look for on Google Maps / Places
+  def places_query
+    [name, area, event.destination].compact_blank.join(", ")
+  end
+
+  # With the Google place id, Maps opens the right place instead of a search
   def maps_url
-    query = [name, area, event.destination].compact_blank.join(", ")
-    "https://www.google.com/maps/search/?api=1&query=#{ERB::Util.url_encode(query)}"
+    url = "https://www.google.com/maps/search/?api=1&query=#{ERB::Util.url_encode(places_query)}"
+    google_place_id.present? ? "#{url}&query_place_id=#{ERB::Util.url_encode(google_place_id)}" : url
   end
 end

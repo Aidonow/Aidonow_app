@@ -138,6 +138,9 @@ class SuggestionsGenerator
 
   # Swappable in tests: SuggestionsGenerator.client_builder = -> { FakeClient.new }
   class_attribute :client_builder, default: -> { OpenAI::Client.new(**Event::AI_CLIENT) } # reads OPENAI_API_KEY
+  # Same for Google Places: SuggestionsGenerator.photo_finder_builder = -> { FakePhotoFinder.new }
+  class_attribute :photo_finder_builder, default: -> { PlacePhotoFinder.new } # reads GOOGLE_MAPS_API_KEY
+  PHOTO_THREADS = 8 # Google requests at the same time
 
   def initialize(event, client: nil)
     @event = event
@@ -157,6 +160,7 @@ class SuggestionsGenerator
         )
       end
     end
+    add_photos
     Rails.logger.info(
       "[SuggestionsGenerator] event #{@event.id}: #{data['suggestions'].size} suggestions " \
       "in #{seconds.round(1)}s (#{MODEL}, effort #{REASONING_EFFORT})"
@@ -164,6 +168,21 @@ class SuggestionsGenerator
     @event.suggestions
   rescue JSON::ParserError, KeyError => e
     raise Error, "Unexpected answer from the AI: #{e.message}"
+  end
+
+  # Google Places id + photo for each card, a few at a time (about 1 s per batch).
+  # A place Google does not find keeps its gradient + emoji cover.
+  def add_photos
+    finder = self.class.photo_finder_builder.call
+    @event.suggestions.reload.each_slice(PHOTO_THREADS) do |batch|
+      found = batch.map { |s| Thread.new { finder.call(s.places_query) } }.map(&:value)
+      batch.zip(found).each do |suggestion, place|
+        next unless place
+
+        suggestion.update_columns(google_place_id: place[:place_id], photo_url: place[:photo_url],
+                                  photo_attribution: place[:photo_attribution])
+      end
+    end
   end
 
   # [[date, [slot, ...]], ...] — the slots covered by the event, day by day.
