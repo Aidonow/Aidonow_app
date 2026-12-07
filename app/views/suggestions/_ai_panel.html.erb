@@ -7,7 +7,7 @@
     <%= render "suggestions/ai_steps", event: event %>
   </div>
 <% else %>
-  <% if event.suggestions_status == "failed" %>
+  <% if event.suggestions_failed? %>
     <div class="note mb-3 status-no">The AI could not prepare suggestions this time. Try again in a moment.</div>
   <% end %>
 

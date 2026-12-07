@@ -21,7 +21,7 @@
       <% end %>
     </p>
   <% when 2 %>
-    <% if event.suggestions_status == "failed" %>
+    <% if event.suggestions_failed? %>
       <h3 class="vote-tracker-title">The AI couldn’t finish</h3>
       <p class="caption mb-0">Something went wrong while preparing the suggestions.</p>
     <% else %>
@@ -50,11 +50,10 @@
   <% end %>
 
   <ol class="vote-steps" aria-label="Progress">
-    <% EventsHelper::VOTE_STEPS.each_with_index do |label, i| %>
-      <% state = i < step ? "done" : (i == step ? "active" : "todo") %>
-      <li class="vote-step vote-step-<%= state %>" <%= 'aria-current="step"'.html_safe if state == "active" %>>
+    <% tracker_steps(event).each do |s| %>
+      <li class="vote-step vote-step-<%= s[:state] %>" <%= 'aria-current="step"'.html_safe if s[:state] == "active" %>>
         <span class="vote-step-bar"></span>
-        <span class="vote-step-label"><%= label %></span>
+        <span class="vote-step-label"><%= s[:label] %></span>
       </li>
     <% end %>
   </ol>
@@ -67,11 +66,11 @@
       <span>hours</span>
       <%= f.submit "Launch the vote", class: "btn btn-primary ms-auto text-nowrap" %>
     <% end %>
-  <% elsif step == 2 && event.suggestions_status == "failed" && policy(Suggestion.new(event: event)).create? %>
+  <% elsif step == 2 && event.suggestions_failed? && policy(Suggestion.new(event: event)).create? %>
     <%= button_to "Try again", event_suggestions_path(event), class: "btn btn-primary w-100 mt-3" %>
   <% elsif step == 3 %>
     <%= link_to "Vote now", event_suggestions_path(event), class: "btn btn-primary w-100 mt-3" %>
   <% elsif step == 5 %>
-    <%= link_to "See the event plan", event_result_path(event), class: "btn btn-primary w-100 mt-3" %>
+    <%= link_to "LET'S GO !!!", event_result_path(event), class: "btn btn-primary w-100 mt-3" %>
   <% end %>
 </div>

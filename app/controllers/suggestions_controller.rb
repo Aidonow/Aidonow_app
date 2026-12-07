@@ -18,11 +18,7 @@ class SuggestionsController < ApplicationController
   def create
     authorize Suggestion.new(event: @event)
 
-    unless @event.generating_suggestions?
-      @event.update_column(:suggestions_status, "generating")
-      @event.refresh_pages # update_column skips the callbacks
-      GenerateSuggestionsJob.perform_later(@event)
-    end
+    @event.generate_suggestions_later!
     redirect_to event_suggestions_path(@event), status: :see_other
   end
 

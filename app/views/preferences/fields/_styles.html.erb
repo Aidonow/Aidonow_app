@@ -1,9 +1,28 @@
 <%# Food & drinks or Activities chips, only on an event's preference (not in the profile).
+    Shows Preference::STYLES_SHOWN and the ones already chosen; "+" adds the others or a typed one (chip-picker).
+    Long press: every chip wiggles with a cross; a style of the list goes back to "+", a typed one is gone.
     locals: preference, field (:eat_styles / :activity_styles), options (Preference::EAT_STYLES / ACTIVITY_STYLES) %>
-<div class="chip-group">
-  <% options.each do |key, label| %>
-    <%= render "preferences/fields/check_chip", field: field, key: key, id: "#{field}_#{key}",
-               label: label, checked: preference.public_send(field).include?(key) %>
-  <% end %>
-  <%= hidden_field_tag "preference[#{field}][]", "", id: nil %>
+<% chosen = preference.public_send(field) %>
+<% defaults = Preference::STYLES_SHOWN[field] %>
+<% shown = defaults + (options.keys & chosen - defaults) # the 3 defaults first, then the chosen ones %>
+<% others = options.keys - shown %>
+<% chip = ->(key) { emoji, name = options[key].split(" ", 2); { key: key, emoji: emoji, name: name } } %>
+<div data-controller="chip-picker chip-jiggle" data-chip-picker-max-value="<%= Preference::CUSTOM_MAX %>"
+     data-action="chip-jiggle:removed->chip-picker#restore">
+  <div class="chip-group">
+    <% shown.each do |key| %>
+      <%= render "preferences/fields/check_chip", field: field, key: key, id: "#{field}_#{key}", label: options[key],
+                 checked: chosen.include?(key), emoji: chip.(key)[:emoji], name: chip.(key)[:name] %>
+    <% end %>
+    <% preference.custom(field, options).each_with_index do |key, i| %>
+      <%= render "preferences/fields/check_chip", field: field, key: key, id: "#{field}_custom_#{i}", label: "✨ #{key}",
+                 checked: true, custom: true, emoji: "✨", name: key %>
+    <% end %>
+    <%= hidden_field_tag "preference[#{field}][]", "", id: nil %>
+    <%= render "preferences/fields/picker_panel", part: :button, title: field.to_s.humanize %>
+  </div>
+  <%= render "preferences/fields/picker_panel", part: :panel, title: field.to_s.humanize, others: others.map { |key| chip.(key) } %>
+
+  <template data-chip-picker-target="template"><%= render "preferences/fields/check_chip", field: field, key: "__KEY__", id: "__ID__",
+    label: "__EMOJI__ __NAME__", checked: true, emoji: "__EMOJI__", name: "__NAME__" %></template>
 </div>

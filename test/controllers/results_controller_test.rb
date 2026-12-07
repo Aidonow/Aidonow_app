@@ -89,14 +89,14 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     TripPlanGenerator.client_builder = -> { FakeOpenAIClient.new(answer: plan) }
 
     sign_in @zoe
-    get event_path(@event) # starts the plan; the tracker shows the AI at work, step "Event plan" in progress
+    get event_path(@event) # starts the plan; the tracker shows the AI at work, step "Preparing plan" in progress
     assert_equal "generating", @event.reload.plan_status
     assert_select ".vote-tracker-title", "The AI is preparing your plan…"
     phrases = JSON.parse(css_select(".vote-tracker .ai-typing").first["data-typewriter-phrases-value"])
     assert_equal "Reading 3 places voted by the group", phrases.first
     assert_includes phrases, "Checking usual opening hours in London"
     assert_includes phrases, "Fitting everything between Sunday 09:00 and Monday 18:00"
-    assert_select ".vote-step-active .vote-step-label", "Event plan"
+    assert_select ".vote-step-active .vote-step-label", "Preparing plan"
     assert_select "a[href=?]", event_result_path(@event), 0 # no button yet
 
     get event_result_path(@event) # nor the page
@@ -117,7 +117,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     get event_path(@event) # every step done, with the button
     assert_select ".vote-step-active", 0
     assert_select ".vote-step-done", EventsHelper::VOTE_STEPS.size
-    assert_select "a[href=?]", event_result_path(@event), "See the event plan"
+    assert_select "a[href=?]", event_result_path(@event), "LET'S GO !!!"
   end
 
   test "the plan is asked once, when the deadline job runs" do
@@ -164,7 +164,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @event.reload.plan_status, "nothing to plan"
     assert_select ".vote-tracker-title", "Vote closed"
     assert_select ".vote-tracker .caption", /Nobody rated the suggestions/
-    assert_select ".vote-step-active .vote-step-label", "Event plan"
+    assert_select ".vote-step-active .vote-step-label", "Preparing plan"
     assert_select "a[href=?]", event_result_path(@event), 0
   end
 

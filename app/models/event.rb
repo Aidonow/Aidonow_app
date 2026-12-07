@@ -33,7 +33,7 @@ class Event < ApplicationRecord
   end
 
   def participant?(user)
-    organizer?(user) || invitations.exists?(user: user)
+    organizer?(user) || invitations.where.not(status: "declined").exists?(user: user)
   end
 
   # Organizer first, then everyone invited who hasn't declined
@@ -53,8 +53,27 @@ class Event < ApplicationRecord
     suggestions.order(:created_at, :id)
   end
 
+  # An AI call takes up to ~3 min (AI_CLIENT: 90 s timeout, 1 retry). A status still "generating" after
+  # AI_STALE_AFTER means the job died (server restart, crash): it then counts as failed / can be restarted.
+  AI_STALE_AFTER = 5.minutes
+  AI_CLIENT = { timeout: 90, max_retries: 1 }.freeze
+
   def generating_suggestions?
-    suggestions_status == "generating"
+    suggestions_status == "generating" && !stale?(suggestions_started_at)
+  end
+
+  # The AI answered with an error, or its job died on the way
+  def suggestions_failed?
+    suggestions_status == "failed" || (suggestions_status == "generating" && stale?(suggestions_started_at))
+  end
+
+  # Asks the AI for suggestions (GenerateSuggestionsJob), unless it is already at work
+  def generate_suggestions_later!
+    return if generating_suggestions?
+
+    update_columns(suggestions_status: "generating", suggestions_started_at: Time.current)
+    refresh_pages # update_columns skips the callbacks
+    GenerateSuggestionsJob.perform_later(self)
   end
 
   # Totals only: nobody can see what another member put in their profile
@@ -114,11 +133,17 @@ class Event < ApplicationRecord
 
   # Once the vote is closed with ratings, asks the AI for the trip plan (GenerateTripPlanJob), only once:
   # the first caller sets plan_status, the others see it set and do nothing.
+  # A job that died (still "generating" after AI_STALE_AFTER) is started again.
   def plan_later!
     return if Result.exists?(event_id: id) || !vote_closed? || !votes.exists?
-    return unless Event.where(id: id, plan_status: nil).update_all(plan_status: "generating") == 1
+
+    now = Time.current
+    startable = Event.where(id: id, plan_status: nil)
+                     .or(Event.where(id: id, plan_status: "generating", plan_started_at: [nil, ...(now - AI_STALE_AFTER)]))
+    return unless startable.update_all(plan_status: "generating", plan_started_at: now) == 1
 
     self.plan_status = "generating"
+    self.plan_started_at = now
     refresh_pages # update_all skips the callbacks
     GenerateTripPlanJob.perform_later(self)
   end
@@ -156,11 +181,9 @@ class Event < ApplicationRecord
   def launch_vote!(hours)
     update!(vote_deadline: hours.hours.from_now)
     VoteDeadlineJob.set(wait_until: vote_deadline).perform_later(self)
-    return if generating_suggestions? || suggestions.exists?
+    return if suggestions.exists?
 
-    update_column(:suggestions_status, "generating")
-    refresh_pages # update_column skips the callbacks
-    GenerateSuggestionsJob.perform_later(self)
+    generate_suggestions_later!
   end
 
   # Live updates: every open page of this event (event, suggestions, result) refreshes itself.
@@ -179,11 +202,15 @@ class Event < ApplicationRecord
   def self.accessible_by(user)
     left_joins(:invitations)
       .where(user: user)
-      .or(left_joins(:invitations).where(invitations: { user_id: user.id }))
+      .or(left_joins(:invitations).where(invitations: { user_id: user.id }).where.not(invitations: { status: "declined" }))
       .distinct
   end
 
   private
+
+  def stale?(started_at)
+    started_at.nil? || started_at < AI_STALE_AFTER.ago
+  end
 
   def default_title
     self.title = destination if title.blank?

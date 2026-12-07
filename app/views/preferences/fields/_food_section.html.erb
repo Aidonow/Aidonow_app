@@ -1,0 +1,22 @@
+<%# One food section: its first Preference::FOOD_SHOWN chips, plus the others already liked.
+    "+" opens the rest of the list and a field to type one that isn't in it (chip-picker).
+    Long press: every chip wiggles with a cross; a food from the list goes back to "+", a typed one is gone.
+    locals: preference, title, options, customs (typed foods already saved, shown here) %>
+<% shown, others = options.keys.each_with_index.partition { |key, i| i < Preference::FOOD_SHOWN || preference.foods[key].present? } %>
+<% chip = ->(key) { emoji, name = options[key].split(" ", 2); { key: key, emoji: emoji, name: name } } %>
+<div class="food-section mb-3" data-controller="chip-picker chip-jiggle" data-chip-picker-max-value="<%= Preference::CUSTOM_MAX %>"
+     data-action="chip-jiggle:removed->chip-picker#restore">
+  <p class="caption mb-2"><%= title %></p>
+  <div class="chip-group">
+    <% shown.each do |key, _| %>
+      <%= render "preferences/fields/food_chip", **chip.(key), value: preference.foods[key], removable: true %>
+    <% end %>
+    <% customs.each do |key| %>
+      <%= render "preferences/fields/food_chip", key: key, emoji: "✨", name: key, value: preference.foods[key], custom: true, removable: true %>
+    <% end %>
+    <%= render "preferences/fields/picker_panel", part: :button, title: title %>
+  </div>
+  <%= render "preferences/fields/picker_panel", part: :panel, title: title, others: others.map { |key, _| chip.(key) } %>
+
+  <template data-chip-picker-target="template"><%= render "preferences/fields/food_chip", key: "__KEY__", emoji: "__EMOJI__", name: "__NAME__", value: "like", removable: true %></template>
+</div>

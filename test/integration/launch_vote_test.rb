@@ -66,7 +66,7 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
   end
 
   test "the vote page button only appears once the AI has finished" do
-    @event.update_columns(suggestions_status: "generating", vote_deadline: 12.hours.from_now)
+    @event.update_columns(suggestions_status: "generating", suggestions_started_at: Time.current, vote_deadline: 12.hours.from_now)
     @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
     sign_in @org
     get event_path(@event)
@@ -79,10 +79,10 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
   end
 
   test "while the AI works, one line types what it does, with totals only" do
-    @event.preferences.find_by(user: @org).update!(foods: { "lebanese" => "like", "japanese" => "avoid" },
+    @event.preferences.find_by(user: @org).update!(foods: { "lebanese" => "like", "japanese" => "like" },
                                                    interests: %w[culture], budgets: "$", notes: "no spicy food")
     @event.preferences.create!(user: @guest, interests: %w[nature], notes: "long walks")
-    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "generating")
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "generating", suggestions_started_at: Time.current)
     sign_in @guest
     get event_path(@event)
 
@@ -150,8 +150,9 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     assert @event.reload.vote_closed?
     follow_redirect!
     assert_match "Everyone has voted", response.body
-    assert_select ".vote-step-done", 4
-    assert_select ".vote-step-active .vote-step-label", "Event plan" # the AI builds the plan
+    assert_select ".vote-step-done", 3
+    assert_select ".vote-step-done .vote-step-label", "Voted"
+    assert_select ".vote-step-active .vote-step-label", "Preparing plan" # the AI builds the plan
     assert_select ".person-status .status-ok", "Voted" # organizer
   end
 
@@ -203,28 +204,38 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
   test "the tracker highlights the current step" do
     sign_in @org
     get event_path(@event)
-    assert_select ".vote-step-active .vote-step-label", "Profiles"
+    labels = -> { css_select(".vote-step-label").map { |l| l.text.strip } }
+    assert_select ".vote-step", 4
+    assert_equal ["Sharing profile", "AI finding", "Voting", "Preparing plan"], labels.()
+    assert_select ".vote-step-active .vote-step-label", "Sharing profile"
 
     @event.preferences.create!(user: @guest)
+    get event_path(@event) # waiting for the organizer to launch: no step in progress
+    assert_select ".vote-step-done .vote-step-label", "All profiles shared"
+    assert_select ".vote-step-active", 0
+    assert_select "input[value='Launch the vote']", 1
+
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "generating", suggestions_started_at: Time.current)
     get event_path(@event)
-    assert_select ".vote-step-done", 1
-    assert_select ".vote-step-active .vote-step-label", "Launch"
+    assert_select ".vote-step-active .vote-step-label", "AI finding"
 
     @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "ready")
     @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
     get event_path(@event)
-    assert_select ".vote-step-active .vote-step-label", "Vote"
+    assert_equal ["All profiles shared", "AI's suggestions", "Voting", "Preparing plan"], labels.()
+    assert_select ".vote-step-active .vote-step-label", "Voting"
     assert_match "Vote open", response.body
 
     @event.update_column(:vote_deadline, 1.minute.ago)
     get event_path(@event)
-    assert_select ".vote-step-active .vote-step-label", "Event plan" # no rating: no plan
+    assert_select ".vote-step-active .vote-step-label", "Preparing plan" # no rating: no plan
     assert_select "a[href=?]", event_result_path(@event), 0
 
     @event.create_result!(content: "Day 1: lunch at Mezze Lane")
     get event_path(@event)
-    assert_select ".vote-step-done", 5
-    assert_select "a[href=?]", event_result_path(@event), "See the event plan"
+    assert_select ".vote-step-done", 4
+    assert_equal ["All profiles shared", "AI's suggestions", "Voted", "Plan decided"], labels.()
+    assert_select "a[href=?]", event_result_path(@event), "LET'S GO !!!"
   end
 
   test "rejects an invalid number of hours" do

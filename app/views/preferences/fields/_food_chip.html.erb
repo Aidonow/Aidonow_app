@@ -1,7 +1,9 @@
-<%# One food chip: none → like → avoid. locals: key, emoji, name, value %>
-<span data-controller="tri-chip">
-  <%= hidden_field_tag "preference[foods][#{key}]", value, id: nil, data: { tri_chip_target: "input" } %>
-  <button type="button" class="chip chip-option" data-tri-chip-target="chip" data-action="tri-chip#cycle">
+<%# One food chip: tap = "I like", tap again = no opinion.
+    locals: key, emoji, name, value, removable (long press shows a cross), custom (typed with "+") %>
+<span data-controller="like-chip" data-key="<%= key %>" data-emoji="<%= emoji %>" data-name="<%= name %>"
+      <%= "data-removable" if local_assigns[:removable] %> <%= "data-custom" if local_assigns[:custom] %>>
+  <%= hidden_field_tag "preference[foods][#{key}]", value, id: nil, data: { like_chip_target: "input" } %>
+  <button type="button" class="chip chip-option" data-like-chip-target="chip" data-action="like-chip#toggle">
     <span class="emoji"><%= emoji %></span> <%= name %>
   </button>
 </span>

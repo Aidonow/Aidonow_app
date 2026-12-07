@@ -1,5 +1,7 @@
-<%# One selectable chip. locals: field (:interests/:constraints), key, label, checked, id, mint: false %>
-<span class="chip-check <%= 'chip-check-mint' if local_assigns[:mint] %>">
+<%# One selectable chip. locals: field (:interests/:constraints/...), key, label, checked, id, mint: false,
+    custom: false (typed with "+"), emoji/name (for "+" to put it back in its list). Long press shows a cross to remove it. %>
+<span class="chip-check <%= 'chip-check-mint' if local_assigns[:mint] %>" data-removable <%= "data-custom" if local_assigns[:custom] %>
+      data-key="<%= key %>" data-emoji="<%= local_assigns[:emoji] %>" data-name="<%= local_assigns[:name] || label %>">
   <%= check_box_tag "preference[#{field}][]", key, checked, id: id %>
   <label for="<%= id %>" class="chip chip-option"><%= label %></label>
 </span>

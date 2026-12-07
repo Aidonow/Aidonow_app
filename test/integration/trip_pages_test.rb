@@ -37,14 +37,54 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     assert_select ".card-ad .card-title-sm", "Lisbon"
     assert_select ".avatar-stack .avatar-initial", 3 # London: Lea + Hugo, Lisbon: Lea
     assert_select ".card-ad .card-organizer", 2 do
-      assert_select ".caption", "by"
       assert_select ".avatar-initial[title=Lea]"
     end
     assert_select ".card-ad .card-dates", /→/ # trip dates on every card
     assert_select ".card-ad .card-dates", text: / am| pm/, count: 0 # no hours
+    assert_select ".card-ad .card-dates", /2 days, 1 night/ # dates and duration on one line
+    assert_select ".trip-card.card-tone-#{@upcoming.id % ApplicationHelper::AVATAR_COLORS}:not(.trip-card-past)", 1
+    assert_select ".trip-card.trip-card-past .card-title-sm", "Lisbon"
+    assert_select ".trip-card-footer .caption", "2 people"
+    assert_select ".trip-card-footer .trip-status-profiles", text: "Sharing profile", count: 2
+    assert_select "turbo-cable-stream-source", 2 # each card follows its trip live
     assert_select ".section-title", "My history"
     assert_select "a[href=?]", new_event_path
     assert_select ".action-bar .justify-content-center a[href=?]", new_event_path, text: "+ New event"
+  end
+
+  test "home card status: the event tracker's step text" do
+    sign_in @org
+    status = -> { get root_path; css_select(".trip-card").first.at_css(".trip-status").text.strip }
+
+    @upcoming.preferences.create!(user: @org)
+    @upcoming.preferences.create!(user: @guest)
+    assert_equal "All profiles shared", status.()
+    @upcoming.update_columns(vote_deadline: 1.day.from_now, suggestions_status: "generating", suggestions_started_at: Time.current)
+    assert_equal "AI finding", status.()
+    @upcoming.update_columns(suggestions_status: "ready")
+    @upcoming.suggestions.create!(name: "Mezze Lane", kind: "eat")
+    assert_equal "Voting", status.()
+    @upcoming.update_columns(vote_deadline: 1.hour.ago)
+    assert_equal "Preparing plan", status.()
+    @upcoming.create_result!(content: "Day 1")
+    assert_equal "Plan decided", status.()
+    assert_select ".trip-card .trip-status-done", 1
+  end
+
+  test "home cards: last updated first" do
+    rome = @org.events.create!(destination: "Rome", category: "trip", time_from: 10.days.from_now)
+    @upcoming.touch(time: 1.hour.from_now)
+    rome.update_columns(updated_at: 1.day.ago)
+    sign_in @org
+    get root_path
+    titles = css_select(".trip-card .card-title-sm").map { |t| t.text.strip }
+    assert_equal %w[London Rome Lisbon], titles.map { |t| t.split.first }
+  end
+
+  test "a pending invite gets the coral card" do
+    sign_in @guest
+    get root_path
+    assert_select ".trip-card.trip-card-invite .chip-coral", "New invite"
   end
 
   test "events index route is gone" do

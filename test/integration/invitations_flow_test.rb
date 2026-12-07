@@ -62,4 +62,29 @@ class InvitationsFlowTest < ActionDispatch::IntegrationTest
     patch invitation_path(invitation), params: { invitation: { status: "accepted" } }
     assert_equal "pending", invitation.reload.status
   end
+
+  test "declining takes you off the trip: home, no card, no trip page, no plan" do
+    invitation = @event.invitations.create!(user: @guest)
+    sign_in @guest
+    get root_path
+    assert_select ".trip-card", 1
+
+    patch invitation_path(invitation), params: { invitation: { status: "declined" } }
+    assert_redirected_to root_path
+    assert_equal "Invitation declined.", flash[:notice]
+    follow_redirect!
+    assert_select ".trip-card", 0
+
+    get event_path(@event)
+    assert_redirected_to root_path
+    @event.create_result!(content: "Day 1")
+    get event_result_path(@event)
+    assert_redirected_to root_path
+    get event_suggestions_path(@event)
+    assert_redirected_to root_path
+
+    sign_in @org # the organizer still sees them, marked "Declined"
+    get event_path(@event)
+    assert_select ".person-status.status-no", "Declined"
+  end
 end

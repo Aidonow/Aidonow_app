@@ -1,26 +1,35 @@
-<%# locals: event, hero: false %>
+<%# Home card. locals: event, hero: false
+    A colour bar per trip on the left, then: invite + organizer, title, dates, members and the trip's status. %>
 <% hero = local_assigns.fetch(:hero, false) %>
+<%# Live updates: the home page refreshes itself when this trip changes (Event#refresh_pages) %>
+<%= turbo_stream_from event %>
 <% my_invitation = event.invitations.find { |i| i.user == current_user } %>
-<%= link_to event_path(event), class: "#{hero ? 'card-hero' : 'card-ad'} mb-3 text-decoration-none" do %>
-  <div class="d-flex justify-content-between align-items-start">
-    <% if my_invitation&.pending? %>
+<% invited = my_invitation&.pending? %>
+<% status, status_key = card_status(event) %>
+<% classes = [hero ? "card-hero" : "card-ad", "trip-card", "card-tone-#{event.id % ApplicationHelper::AVATAR_COLORS}",
+              ("trip-card-invite" if invited), ("trip-card-past" unless event.upcoming?), "mb-3 text-decoration-none"] %>
+<%= link_to event_path(event), class: classes.compact.join(" ") do %>
+  <div class="d-flex justify-content-between align-items-center">
+    <% if invited %>
       <span class="chip chip-coral">New invite</span>
     <% end %>
     <span class="card-organizer ms-auto">
-      <span class="caption">by</span>
       <%= avatar(event.user, size: :sm) %>
     </span>
   </div>
   <div class="<%= hero ? 'card-hero-title' : 'card-title-sm' %>"><%= event.title %></div>
-  <div class="card-dates mb-2">
-    <%= trip_days(event) %>
-    <% if (duration = trip_duration(event)) %>
-      <p class="text-secondary"><%= duration %></p>
-    <% end %>
+  <div class="card-dates">
+    <span aria-hidden="true">📅</span> <%= trip_days(event) %><% if (duration = trip_duration(event)) %><span class="card-duration"> · <%= duration %></span><% end %>
   </div>
-  <div class="avatar-stack">
-    <% event.members.each do |member| %>
-      <%= avatar(member, size: :sm) %>
-    <% end %>
+  <div class="trip-card-footer">
+    <div class="d-flex align-items-center gap-2">
+      <div class="avatar-stack">
+        <% event.members.each do |member| %>
+          <%= avatar(member, size: :sm) %>
+        <% end %>
+      </div>
+      <span class="caption"><%= pluralize(event.members.size, "person", plural: "people") %></span>
+    </div>
+    <span class="trip-status trip-status-<%= status_key %>"><%= status %></span>
   </div>
 <% end %>
