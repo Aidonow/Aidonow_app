@@ -262,14 +262,15 @@ $results-card-shadow:   4px 4px 0 $ink;
     color: var(--day, #{$ink});
   }
 
-  // Lien "🗺️ Route" aligné à droite
+  // Lien "Route" aligné à droite, de la couleur du jour comme la date
   .results-day-route {
     flex-shrink: 0;
-    color: $muted;
+    color: var(--day, #{$ink});
     font-size: 12.5px;
     font-weight: 700;
     text-decoration: none;
-    &:hover, &:focus-visible { color: $coral; text-decoration: underline; }
+    &:hover, &:focus-visible { color: var(--day, #{$ink}); text-decoration: underline; }
+    i { margin-right: 3px; }
   }
 
   .plan-timeline,
@@ -290,6 +291,59 @@ $results-card-shadow:   4px 4px 0 $ink;
     width: 2px;
     border-radius: 1px;
     background-color: var(--day-tint);
+  }
+
+  // Chemin d'étapes (plan_progress_controller.js) : sur le trait, de la 1re vignette
+  // jusqu'où en est le groupe. Vert = fait ; pendant un trajet, le corail descend vers la vignette suivante.
+  // Les traits passent sous les vignettes : ils ne les traversent pas.
+  .plan-timeline::after {
+    content: "";
+    position: absolute;
+    left: $plan-time-w + $plan-gap + $plan-icon-w * 0.5 - 1px;
+    top: var(--progress-top, 17px);
+    height: var(--progress-height, 0px);
+    width: 2px;
+    border-radius: 1px;
+    background-color: $green;
+    transition: height .6s ease;
+  }
+  // Trajet en cours : le corail grandit du haut vers le bas jusqu'à la prochaine vignette, puis recommence
+  .plan-travel-line {
+    display: none;
+    position: absolute;
+    left: $plan-time-w + $plan-gap + $plan-icon-w * 0.5 - 1px;
+    width: 2px;
+    border-radius: 1px;
+    background-color: $coral;
+    transform-origin: top;
+  }
+  .plan-timeline.is-traveling .plan-travel-line {
+    display: block;
+    animation: plan-progress-travel 1.6s ease-in-out infinite;
+  }
+
+  @keyframes plan-progress-travel {
+    from { transform: scaleY(0); opacity: 1; }
+    80%  { transform: scaleY(1); opacity: 1; }
+    to   { transform: scaleY(1); opacity: 0; }
+  }
+
+  .plan-row.is-done .plan-icon { box-shadow: 0 0 0 2px $green; }
+  .plan-row.is-current .plan-icon {
+    box-shadow: 0 0 0 3px $coral;
+    animation: plan-progress-here 1.6s ease-in-out infinite;
+  }
+  .plan-row.is-current .results-step-name,
+  .plan-row.is-current .plan-edge-label { color: $coral; }
+
+  @keyframes plan-progress-here {
+    50% { box-shadow: 0 0 0 6px rgba($coral, .25); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plan-timeline::after { transition: none; }
+    .plan-timeline.is-traveling .plan-travel-line,
+    .plan-row.is-current .plan-icon { animation: none; }
   }
 
   .plan-row {
@@ -318,6 +372,7 @@ $results-card-shadow:   4px 4px 0 $ink;
 
   .plan-icon {
     position: relative; // au-dessus du trait
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;

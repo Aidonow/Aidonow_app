@@ -102,7 +102,14 @@
   overflow-y: auto;
   padding: .75rem .25rem 0;
 }
-.deck-maps { font-size: 20px; line-height: 1; margin-left: auto; }
+.deck-maps {
+  margin-left: auto;
+  color: $coral;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform .15s;
+  &:hover, &:focus-visible { transform: scale(1.15); }
+}
 .suggestion-more {
   summary { cursor: pointer; margin-bottom: .25rem; }
   .suggestion-reasons { margin-bottom: .5rem; }
@@ -181,8 +188,41 @@
 .suggestion-cover-3 { background: linear-gradient(135deg, #F1B9A7, #FF6E5A); }
 
 .suggestion-emoji { font-size: 64px; position: relative; }
+
+// Google Places photo: fills the cover, a dark fade at the bottom keeps the badge and the credit readable
+.suggestion-cover.has-photo {
+  &::before { display: none; }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 45%;
+    background: linear-gradient(transparent, rgba(#000, .45));
+    pointer-events: none;
+  }
+}
+.suggestion-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  pointer-events: none; // the swipe drags the card, not the image
+  user-select: none;
+}
+.suggestion-photo-credit {
+  position: absolute;
+  right: 10px; bottom: 8px;
+  z-index: 1;
+  max-width: 50%;
+  color: #fff;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .suggestion-kind {
   position: absolute;
+  z-index: 1;
   left: 12px; bottom: 12px;
   background: rgba($ink, .8);
   color: #fff;

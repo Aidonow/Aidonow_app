@@ -208,6 +208,29 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     assert_equal 0, Vote.count
   end
 
+  test "adds the Google Places photo when the place is found, keeps the emoji cover otherwise" do
+    finder = FakePhotoFinder.new(
+      "Tate Modern, Bankside, London" => { place_id: "ChIJtate", photo_url: "https://lh3.example/tate.jpg",
+                                           photo_attribution: "Jane Doe" }
+    )
+    default = SuggestionsGenerator.photo_finder_builder
+    SuggestionsGenerator.photo_finder_builder = -> { finder }
+    begin
+      SuggestionsGenerator.new(@event, client: @client).call
+    ensure
+      SuggestionsGenerator.photo_finder_builder = default
+    end
+
+    assert_equal ["Mezze Lane, Bankside, London", "Tate Modern, Bankside, London"], finder.queries.sort
+    tate = @event.suggestions.find_by(name: "Tate Modern")
+    assert_equal "https://lh3.example/tate.jpg", tate.photo_url
+    assert_equal "Jane Doe", tate.photo_attribution
+    assert_includes tate.maps_url, "&query_place_id=ChIJtate"
+    mezze = @event.suggestions.find_by(name: "Mezze Lane")
+    assert_nil mezze.photo_url
+    assert_not_includes mezze.maps_url, "query_place_id"
+  end
+
   test "sends the model and a strict JSON schema" do
     SuggestionsGenerator.new(@event, client: @client).call
     request = @client.last_request
