@@ -72,3 +72,12 @@
   font-weight: 600;
   color: $ink;
 }
+
+// The logo drawing itself while the AI prepares the suggestions (events/_vote_tracker, step 2)
+.ai-logo-drawing {
+  display: block;
+  width: 120px;
+  margin: 0 auto .75rem;
+
+  img { display: block; width: 100%; height: auto; }
+}

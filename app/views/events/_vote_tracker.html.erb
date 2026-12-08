@@ -25,6 +25,11 @@
       <h3 class="vote-tracker-title">The AI couldn’t finish</h3>
       <p class="caption mb-0">Something went wrong while preparing the suggestions.</p>
     <% else %>
+      <%# The logo drawing itself while the AI works; a still logo for reduced motion %>
+      <picture class="ai-logo-drawing">
+        <source srcset="<%= asset_path("aidonow-logo.png") %>" media="(prefers-reduced-motion: reduce)">
+        <%= image_tag "aidonow-logo-dessin.gif", alt: "", width: 120, height: 120 %>
+      </picture>
       <h3 class="vote-tracker-title">The AI is preparing the suggestions…</h3>
     <% end %>
     <%= render "suggestions/ai_steps", event: event %>
