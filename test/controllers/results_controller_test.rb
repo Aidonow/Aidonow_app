@@ -53,6 +53,11 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".plan-free", 1 # nothing left for Monday
     assert_select ".plan-day.plan-tone-1 .results-day-title", "Monday 15 November"
     assert_select ".results-actions a[href='/']", 1
+    # Path of the day: local wall times for plan_progress_controller.js, no simulated time outside ?now=
+    assert_select "ol.plan-timeline[data-controller='plan-progress']", 2
+    assert_equal %w[2027-11-14T09:00 2027-11-14T10:00 2027-11-14T12:30 2027-11-15T18:00],
+                 css_select("[data-plan-progress-target='stop']").map { |el| el["data-start"] }
+    assert_select "[data-plan-progress-now-value]", 0
   end
 
   test "saves the plan as the event's result once, even after refreshes" do

@@ -160,5 +160,63 @@ amsterdam.result || amsterdam.create_result!(content: <<~PLAN)
 PLAN
 puts "Tracker steps (demo@example.com): Rome, Berlin, Barcelona, Prague, Vienna, Amsterdam."
 
+# 7. On the road: Lyon is happening today and tomorrow, with the AI plan saved, to watch the path of the day
+# on "Plan decided!" follow the clock. Dates move to today at each db:seed. Simulate a time in development:
+# /events/:id/result?now=<today>T12:45
+LYON_PLACES = [
+  { name: "Basilique Notre-Dame de Fourvière", kind: "activity", emoji: "⛪", label: "Basilica", price: "Free",
+    area: "Fourvière", content: "🌄 The best view over Lyon\n🎨 Matches culture" },
+  { name: "Daniel et Denise Saint-Jean", kind: "eat", emoji: "🍲", label: "Bouchon lyonnais", price: "$$",
+    area: "Vieux Lyon", content: "🥘 Pâté en croûte and quenelles\n🍷 Matches foodie" },
+  { name: "Traboules du Vieux Lyon", kind: "activity", emoji: "🚪", label: "Walk", price: "Free",
+    area: "Vieux Lyon", content: "🕵️ Hidden Renaissance passages" },
+  { name: "Parc de la Tête d'Or", kind: "activity", emoji: "🌳", label: "Park", price: "Free",
+    area: "6th arrondissement", content: "🌿 Matches nature\n🐶 Dogs welcome" },
+  { name: "Café Comptoir Abel", kind: "eat", emoji: "🍷", label: "Bistro", price: "$$",
+    area: "Ainay", content: "🥩 One of the oldest bouchons in Lyon" },
+  { name: "Musée des Confluences", kind: "activity", emoji: "🦕", label: "Museum", price: "$",
+    area: "Confluence", content: "🔬 Science and anthropology\n🎨 Matches culture" },
+  { name: "Les Halles Paul Bocuse", kind: "eat", emoji: "🧀", label: "Food hall", price: "$$",
+    area: "Part-Dieu", content: "🦪 Oysters, cheese and pralines\n🌱 Vegetarian stands" }
+].freeze
+# [place, start, end, trip to the next place] — day 1 then day 2
+LYON_DAYS = [
+  [["Basilique Notre-Dame de Fourvière", "10:00", "11:30", "~15 min walk"],
+   ["Daniel et Denise Saint-Jean", "12:00", "13:30", "~5 min walk"],
+   ["Traboules du Vieux Lyon", "14:00", "16:00", "~20 min by metro"],
+   ["Parc de la Tête d'Or", "16:30", "18:30", "~25 min by metro"],
+   ["Café Comptoir Abel", "20:00", "22:00", nil]],
+  [["Musée des Confluences", "10:00", "12:30", "~20 min by tram"],
+   ["Les Halles Paul Bocuse", "13:00", "14:30", nil]]
+].freeze
+
+today = Time.zone.today
+lyon = seed_trip(demo, destination: "Lyon", title: "Lyon – On the road",
+                 from: today.in_time_zone.change(hour: 9), to: (today + 1).in_time_zone.change(hour: 18),
+                 guests: guests.index_with { "accepted" })
+# Already seeded on another day: move the trip to today
+lyon.update!(time_from: today.in_time_zone.change(hour: 9), time_to: (today + 1).in_time_zone.change(hour: 18))
+everyone.each { |user| lyon.preferences.find_or_initialize_by(user: user).update!(STEP_PREFS.fetch(user)) }
+lyon.preferences.update_all(voted_at: 2.days.ago)
+lyon.update_columns(vote_deadline: 2.days.ago, suggestions_status: "ready", plan_status: "done")
+
+lyon_ids = LYON_PLACES.to_h do |attrs|
+  place = lyon.suggestions.find_or_create_by!(name: attrs[:name]) { |s| s.assign_attributes(attrs) }
+  everyone.each_with_index { |user, i| place.votes.find_or_create_by!(user: user) { |v| v.rating = [5, 4][i % 2] } }
+  [attrs[:name], place.id]
+end
+
+lyon_plan = {
+  "days" => LYON_DAYS.each_with_index.map do |steps, i|
+    { "date" => (today + i).iso8601,
+      "steps" => steps.map do |name, start, finish, travel|
+        { "suggestion_id" => lyon_ids.fetch(name), "start" => start, "end" => finish, "travel_to_next" => travel }
+      end }
+  end,
+  "left_out" => []
+}
+(lyon.result || lyon.build_result).update!(content: ResultPlanBuilder.new(lyon, ai_plan: lyon_plan).to_text, plan: lyon_plan)
+puts "On the road (demo@example.com): Lyon, today and tomorrow, plan decided."
+
 puts "#{Event.count} trips, #{Invitation.count} invitations."
 puts "Log in with any of them, e.g. lea@aidonow.test / #{PASSWORD}"

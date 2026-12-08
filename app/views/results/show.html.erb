@@ -39,26 +39,32 @@
       </div>
 
         <%
-          # Heures réellement choisies dans le formulaire (00:00 = pas d'heure choisie)
-          chosen = ->(t) { t.present? && t.strftime("%H:%M") != "00:00" }
-          arrival = @event.time_from if chosen.(@event.time_from)
-          departure = @event.time_to if chosen.(@event.time_to) && !@plan.truncated?
-          last_index = @plan.days.size - 1
+        # Heures réellement choisies dans le formulaire (00:00 = pas d'heure choisie)
+        chosen = ->(t) { t.present? && t.strftime("%H:%M") != "00:00" }
+        arrival = @event.time_from if chosen.(@event.time_from)
+        departure = @event.time_to if chosen.(@event.time_to) && !@plan.truncated?
+        last_index = @plan.days.size - 1
 
-          # Trajet estimé par l'IA : 🚇 en transports, 🚕 en voiture, 🚶 sinon
-          travel_icon = lambda do |text|
-            case text.to_s
-            when /metro|subway|tube|transit|bus|train|tram|rer/i then "🚇"
-            when /taxi|car|drive|uber/i then "🚕"
-            else "🚶"
-            end
+        # Chemin d'étapes (plan_progress_controller.js) : heures locales sans fuseau,
+        # comparées à l'horloge du téléphone une fois sur place
+        wall = ->(t) { t&.strftime("%Y-%m-%dT%H:%M") }
+        # En développement, ?now=2026-12-12T13:30 simule une heure pour tester / faire la démo
+        simulated_now = params[:now].presence if Rails.env.development?
+
+        # Trajet estimé par l'IA : 🚇 en transports, 🚕 en voiture, 🚶 sinon
+        travel_icon = lambda do |text|
+          case text.to_s
+          when /metro|subway|tube|transit|bus|train|tram|rer/i then "🚇"
+          when /taxi|car|drive|uber/i then "🚕"
+          else "🚶"
           end
+        end
 
-          # Un lieu : vignette, nom + note ★, détails, raisons de l'IA, horaires habituels
-          place_body = lambda do |item, slot: nil, note: nil|
-            suggestion = item.suggestion
-            meta = [slot && slot[:label], suggestion.label, suggestion.price, suggestion.area].compact_blank
-            capture do
+        # Un lieu : vignette, nom + note ★, détails, raisons de l'IA, horaires habituels
+        place_body = lambda do |item, slot: nil, note: nil|
+          suggestion = item.suggestion
+          meta = [slot && slot[:label], suggestion.label, suggestion.price, suggestion.area].compact_blank
+          capture do
         %>
           <span class="plan-icon" aria-hidden="true">
             <%= suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍") %>
@@ -94,17 +100,20 @@
             <div class="plan-day-header">
               <h3 class="results-day-title"><%= day.date.strftime("%A %-d %B") %></h3>
               <% if day.route_url %>
-                <%= link_to "🗺️ Route", day.route_url, target: "_blank", rel: "noopener noreferrer",
-                            class: "results-day-route" %>
+                <%= link_to day.route_url, target: "_blank", rel: "noopener noreferrer", class: "results-day-route" do %>
+                  <i class="fa-solid fa-route" aria-hidden="true"></i> Route
+                <% end %>
               <% end %>
             </div>
 
             <% edge_start = arrival if day.index.zero? %>
             <% edge_end = departure if day.index == last_index %>
             <% if day.steps.any? || edge_start || edge_end %>
-              <ol class="plan-timeline">
+              <ol class="plan-timeline" data-controller="plan-progress"
+                  <%= tag.attributes(data: { plan_progress_now_value: simulated_now }) %>>
                 <% if edge_start %>
-                  <li class="plan-row plan-edge">
+                  <li class="plan-row plan-edge" data-plan-progress-target="stop"
+                      data-start="<%= wall.(edge_start) %>" data-end="<%= wall.(edge_start) %>">
                     <time class="plan-time" datetime="<%= edge_start.iso8601 %>"><strong><%= edge_start.strftime("%H:%M") %></strong></time>
                     <span class="plan-icon" aria-hidden="true">🧳</span>
                     <div class="plan-body"><span class="plan-edge-label">Arrival</span></div>
@@ -112,7 +121,8 @@
                 <% end %>
 
                 <% day.steps.each do |step| %>
-                  <li class="plan-row">
+                  <li class="plan-row" data-plan-progress-target="stop"
+                      data-start="<%= wall.(step.starts_at) %>" data-end="<%= wall.(step.ends_at) %>">
                     <time class="plan-time" datetime="<%= step.starts_at.iso8601 %>">
                       <strong><%= step.starts_at.strftime("%H:%M") %></strong>
                       <% if step.ends_at %><span><%= step.ends_at.strftime("%H:%M") %></span><% end %>
@@ -132,12 +142,16 @@
                 <% end %>
 
                 <% if edge_end %>
-                  <li class="plan-row plan-edge">
+                  <li class="plan-row plan-edge" data-plan-progress-target="stop"
+                      data-start="<%= wall.(edge_end) %>" data-end="<%= wall.(edge_end) %>">
                     <time class="plan-time" datetime="<%= edge_end.iso8601 %>"><strong><%= edge_end.strftime("%H:%M") %></strong></time>
                     <span class="plan-icon" aria-hidden="true">🏁</span>
                     <div class="plan-body"><span class="plan-edge-label">Departure</span></div>
                   </li>
                 <% end %>
+
+                <%# Trajet en cours : le corail qui descend vers la prochaine vignette (placé par le JS) %>
+                <li class="plan-travel-line" aria-hidden="true" data-plan-progress-target="travelLine"></li>
               </ol>
             <% else %>
               <p class="plan-free">Free day: nothing planned.</p>

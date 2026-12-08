@@ -4,7 +4,8 @@
 <% reasons = suggestion.reasons %>
 <article id="<%= dom_id(suggestion) %>" class="deck-card" data-deck-target="card"
          data-action="pointerdown->deck#dragStart">
-  <div class="suggestion-cover suggestion-cover-<%= suggestion.id % 4 %><%= ' has-photo' if suggestion.photo_url.present? %>">
+  <%= tag.div class: ["suggestion-cover", "suggestion-cover-#{suggestion.id % 4}",
+                      { "has-photo" => suggestion.photo_url.present? }] do %>
     <% if suggestion.photo_url.present? %>
       <%= image_tag suggestion.photo_url, alt: suggestion.name, class: "suggestion-photo", loading: "lazy",
                     draggable: false, referrerpolicy: "no-referrer" %>
@@ -16,7 +17,7 @@
     <% end %>
     <span class="suggestion-kind"><%= suggestion.kind == "eat" ? "Restaurant" : "Activity" %></span>
     <span class="deck-stamp" aria-hidden="true"></span>
-  </div>
+  <% end %>
 
   <div class="deck-card-body">
     <h3 class="card-title-sm mb-1"><%= suggestion.name %></h3>
@@ -24,8 +25,10 @@
       <% [suggestion.label, suggestion.price, suggestion.area].compact_blank.each do |tag| %>
         <span class="chip"><%= tag %></span>
       <% end %>
-      <%= link_to "🗺️", suggestion.maps_url, target: "_blank", rel: "noopener", class: "deck-maps",
-                  title: "View on Google Maps", aria: { label: "View #{suggestion.name} on Google Maps" } %>
+      <%= link_to suggestion.maps_url, target: "_blank", rel: "noopener", class: "deck-maps",
+                  title: "View on Google Maps", aria: { label: "View #{suggestion.name} on Google Maps" } do %>
+        <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+      <% end %>
     </div>
 
     <% if reasons.any? %>
