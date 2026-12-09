@@ -19,6 +19,14 @@ Rails.application.routes.draw do
     resource  :result,      only: [:show]
   end
 
+  # Pop-ups for the steps of a trip: marked read once shown
+  resources :notifications, only: [] do
+    member { patch :read }
+  end
+
+  # Destination autocomplete on the trip form (Google Places)
+  get "destinations" => "destinations#index", as: :destinations
+
   # Shareable invite link: /join/<event.invitation_link>
   get "join/:token", to: "invitations#join", as: :join
 

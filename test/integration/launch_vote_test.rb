@@ -92,8 +92,13 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
                   "Looking for activities in London", "Keeping places close to each other",
                   "Writing why each place fits the group", "Finishing…"], phrases # no "0 constraints"
 
-    # Nobody sees what the others put in their profile
-    assert_no_match(/no spicy food|long walks|Lebanese|Japanese|Culture|Nature/, response.body)
+    # Nobody sees what the others put in their profile. The falling background is the app's whole
+    # catalog (a choice nobody made is there too), and it is the only place a preference's name shows.
+    matrix = css_select(".ai-matrix span").map { |s| s.text.strip }
+    assert_includes matrix, Preference::FOODS["steakhouse"]
+    assert_equal Preference::FOODS.size + Preference::INTERESTS.size, (matrix & (Preference::FOODS.values + Preference::INTERESTS.values)).uniq.size
+    outside = response.body.sub(%r{<div class="ai-matrix".*?\n</div>}m, "")
+    assert_no_match(/no spicy food|long walks|Lebanese|Japanese|Culture|Nature/, outside)
   end
 
   test "submit my votes: only once everything is rated, then locked, then Voted status" do
@@ -199,6 +204,58 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     get event_path(@event)
     assert_match "preparing the suggestions", response.body
     assert_select "input[value='Launch the vote']", 0
+  end
+
+  test "tracker avatars: who has shared their profile, then who has voted" do
+    sign_in @org
+    get event_path(@event)
+    assert_select ".tracker-avatar.is-done#tracker_avatar_#{@org.id} .tracker-avatar-check", 1
+    assert_select ".tracker-avatar.is-waiting#tracker_avatar_#{@guest.id}", 1
+    assert_select ".tracker-avatar-check", 1
+
+    @event.preferences.create!(user: @guest)
+    get event_path(@event) # all shared, waiting for the launch
+    assert_select ".tracker-avatar.is-done", 2
+
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "ready")
+    @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
+    @event.preferences.find_by(user: @guest).update!(voted_at: Time.current)
+    get event_path(@event)
+    assert_select ".tracker-avatars[aria-label='Votes submitted']"
+    assert_select ".tracker-avatar.is-done#tracker_avatar_#{@guest.id}", 1
+    assert_select ".tracker-avatar.is-waiting#tracker_avatar_#{@org.id}", 1
+  end
+
+  test "while the AI looks for places, the members' avatars orbit the logo" do
+    @event.preferences.create!(user: @guest)
+    @event.update_columns(vote_deadline: 12.hours.from_now, suggestions_status: "generating", suggestions_started_at: Time.current)
+    sign_in @org
+    get event_path(@event)
+    assert_select ".ai-orbit .ai-logo-drawing", 1
+    assert_select ".ai-orbit .ai-orbit-avatar", 2
+    assert_select ".tracker-avatars", 0
+  end
+
+  test "while the AI builds the plan, the voted places' photos scroll by with their average" do
+    @event.preferences.create!(user: @guest)
+    @event.update_columns(vote_deadline: 1.minute.ago, suggestions_status: "ready")
+    mezze = @event.suggestions.create!(name: "Mezze Lane", kind: "eat", photo_url: "https://example.com/mezze.jpg")
+    tate = @event.suggestions.create!(name: "Tate Modern", kind: "activity", photo_url: "https://example.com/tate.jpg")
+    @event.suggestions.create!(name: "No Photo", kind: "eat").votes.create!(user: @org, rating: 5)
+    @event.suggestions.create!(name: "Not Rated", kind: "eat", photo_url: "https://example.com/x.jpg")
+    mezze.votes.create!(user: @org, rating: 4)
+    mezze.votes.create!(user: @guest, rating: 5)
+    tate.votes.create!(user: @org, rating: 3)
+    sign_in @org
+    get event_path(@event)
+    names = css_select(".photo-strip-name").map { |n| n.text.strip }
+    assert_equal ["Mezze Lane", "Tate Modern"], names.uniq # best average first, only voted places with a photo
+    assert_select ".photo-strip-tile", 12 # repeated to fill the loop (6), twice
+    assert_select ".photo-strip-stars", text: "★ 4.5", minimum: 1
+
+    @event.create_result!(content: "Day 1: lunch at Mezze Lane")
+    get event_path(@event)
+    assert_select ".photo-strip", 0
   end
 
   test "the tracker highlights the current step" do

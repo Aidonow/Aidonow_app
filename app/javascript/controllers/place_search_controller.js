@@ -1,49 +1,34 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Live place autocomplete for the trip destination.
-// Queries Photon (OpenStreetMap geocoder, free, no API key) as you type.
-const ENDPOINT = "https://photon.komoot.io/api/"
-const LAYERS = ["city", "district", "county", "state", "country"]
-
+// Asks our server (GET /destinations?q=, Google Places Autocomplete) as you type:
+// [{ name: "Hanoi", context: "Vietnam", value: "Hanoi, Vietnam" }]
 export default class extends Controller {
   static targets = ["input", "list"]
+  static values = { url: String }
 
   search() {
     clearTimeout(this.timer)
     const q = this.inputTarget.value.trim()
     if (q.length < 2) return this.close()
-    this.timer = setTimeout(() => this.fetch(q), 250)
+    this.timer = setTimeout(() => this.fetch(q), 300) // each request is billed: wait for a pause
   }
 
   async fetch(q) {
     this.controller?.abort() // drop a slower, outdated request
     this.controller = new AbortController()
-    const params = new URLSearchParams({ q, limit: 6, lang: "en" })
-    LAYERS.forEach((layer) => params.append("layer", layer))
+    const params = new URLSearchParams({ q })
     try {
-      const response = await fetch(`${ENDPOINT}?${params}`, { signal: this.controller.signal })
+      const response = await fetch(`${this.urlValue}?${params}`, {
+        signal: this.controller.signal, headers: { Accept: "application/json" }
+      })
       if (!response.ok) return this.close()
-      const data = await response.json()
+      const places = await response.json()
       if (this.inputTarget.value.trim() !== q) return // user kept typing
-      this.render(this.places(data.features || []))
+      this.render(places)
     } catch (e) {
       if (e.name !== "AbortError") this.close()
     }
-  }
-
-  // "London" + "England, United Kingdom", without duplicates.
-  places(features) {
-    const seen = new Set()
-    return features.map(({ properties: p }) => {
-      const context = [...new Set([p.state, p.country])].filter((part) => part && part !== p.name)
-      const value = p.country && p.country !== p.name ? `${p.name}, ${p.country}` : p.name
-      return { name: p.name, context: context.join(", "), value }
-    }).filter((place) => {
-      const key = `${place.name}|${place.context}`
-      if (!place.name || seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
   }
 
   render(places) {

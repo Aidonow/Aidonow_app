@@ -75,6 +75,7 @@ class Preference < ApplicationRecord
   serialize :foods,       coder: JSON, type: Hash # { "japanese" => "like", "Ramen" => "like" }
 
   before_validation :clean_choices
+  after_commit :tell_organizer_everyone_is_ready, on: [:create, :update]
 
   validates :user_id, uniqueness: { scope: :event_id }
 
@@ -150,6 +151,15 @@ class Preference < ApplicationRecord
   def liked_foods   = foods.select { |_, v| v == "like" }.keys
 
   private
+
+  # The last member to share their profile: the organizer can launch the vote (not told if they shared last)
+  def tell_organizer_everyone_is_ready
+    return unless event && shared && (previously_new_record? || saved_change_to_shared?)
+    return if user_id == event.user_id || event.vote_launched? || !event.all_profiles_shared?
+    return if event.notifications.unread.exists?(user: event.user, kind: "everyone_ready")
+
+    Notification.notify(event, "everyone_ready", to: event.user)
+  end
 
   # Drop blanks from checkbox arrays and anything not in the option lists
   def clean_choices

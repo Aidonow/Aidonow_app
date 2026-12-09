@@ -64,7 +64,8 @@ class EditTripTest < ActionDispatch::IntegrationTest
     @event.update_columns(vote_deadline: 12.hours.from_now)
     sign_in @guest
     get event_path(@event)
-    assert_select ".caption", "🔒 Locked"
+    assert_select ".person-row a", text: "Share my profile", count: 0
+    assert_select ".person-row button", text: "Cancel", count: 0
 
     get edit_event_preference_path(@event)
     assert_response :redirect

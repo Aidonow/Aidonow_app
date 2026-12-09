@@ -81,3 +81,192 @@
 
   img { display: block; width: 100%; height: auto; }
 }
+
+// Members who shared their profile (steps 0-1) or voted (step 3): pop in with a green check
+.tracker-avatars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: .75rem 0 0;
+}
+
+.tracker-avatar {
+  position: relative;
+  display: inline-flex;
+
+  &.is-waiting .avatar-initial { opacity: .35; filter: grayscale(1); }
+  &.is-done .avatar-initial { animation: tracker-avatar-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+}
+
+.tracker-avatar-check {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid $surface;
+  background: $green;
+  color: #fff;
+  font-size: 10px;
+  animation: tracker-check-bounce .45s .3s cubic-bezier(.3, 1.8, .5, 1) both;
+}
+
+@keyframes tracker-avatar-pop {
+  from { transform: scale(.3); opacity: 0; filter: grayscale(1); }
+  to   { transform: scale(1); opacity: 1; filter: none; }
+}
+
+@keyframes tracker-check-bounce {
+  from { transform: scale(0) rotate(-45deg); }
+  to   { transform: scale(1) rotate(0); }
+}
+
+// Step 2: the members' avatars orbit the logo, spiral in and merge into it, then come back
+$orbit-radius: 110px;
+$orbit-time: 6s;
+
+.ai-orbit {
+  position: relative;
+  width: 2 * $orbit-radius + 52px;
+  height: 2 * $orbit-radius + 52px;
+  margin: 0 auto;
+
+  .ai-logo-drawing { position: absolute; top: 50%; left: 50%; margin: -60px 0 0 -60px; }
+}
+
+.ai-orbit-avatar {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -24px 0 0 -24px;
+  display: flex;
+  animation: ai-orbit $orbit-time linear infinite;
+  animation-delay: calc(var(--i) * -#{$orbit-time} / var(--n)); // spread around the orbit
+
+  .avatar-initial { border: 2.5px solid $surface; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+}
+
+// Behind the orbit: the app's preferences falling in columns, pale, fading at the top and bottom
+.ai-finding {
+  position: relative;
+  overflow: hidden;
+  margin: 0 -.5rem .5rem;
+  border-radius: 16px;
+
+  .ai-orbit { position: relative; z-index: 1; }
+}
+
+.ai-matrix {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between; // 30 columns: they share the card's width
+  mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+  pointer-events: none;
+}
+
+// Like the film: letters stacked one under the other, falling fast
+.ai-matrix-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: $muted;
+  opacity: .3;
+  white-space: nowrap;
+  animation: ai-matrix-fall var(--speed) linear infinite;
+  animation-delay: var(--delay);
+
+  span {
+    display: block;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: -1px;
+  }
+  &:nth-child(3n) { opacity: .45; }
+  &:nth-child(3n + 1) { opacity: .2; }
+}
+
+@keyframes ai-matrix-fall {
+  from { transform: translateY(-50%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes ai-orbit {
+  0%   { transform: rotate(0deg) translateX($orbit-radius) rotate(0deg) scale(.6); opacity: 0; }
+  10%  { transform: rotate(36deg) translateX($orbit-radius) rotate(-36deg) scale(1); opacity: 1; }
+  60%  { transform: rotate(300deg) translateX($orbit-radius) rotate(-300deg) scale(1); opacity: 1; }
+  100% { transform: rotate(540deg) translateX(0) rotate(-540deg) scale(.2); opacity: 0; }
+}
+
+// Step 4: photos of the voted places scroll by, with their average stars, until the plan is ready
+.photo-strip {
+  overflow: hidden;
+  margin: .75rem -.25rem 0;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.photo-strip-track {
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  animation: photo-strip-scroll calc(var(--tiles) * 4s) linear infinite;
+}
+
+.photo-strip-tile {
+  position: relative;
+  width: 176px;
+  height: 132px;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: $line;
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  figcaption {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 20px 8px 6px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, .65));
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}
+
+.photo-strip-stars { display: block; font-weight: 800; }
+.photo-strip-name  { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@keyframes photo-strip-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(calc(-50% - 4px)); } // one copy of the list (+ half a gap)
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tracker-avatar.is-done .avatar-initial,
+  .tracker-avatar-check { animation: none; }
+
+  .ai-matrix-column { animation: none; }
+
+  .ai-orbit-avatar {
+    animation: none;
+    transform: rotate(calc(var(--i) * 360deg / var(--n))) translateX($orbit-radius)
+               rotate(calc(var(--i) * -360deg / var(--n)));
+  }
+
+  .photo-strip { overflow-x: auto; mask-image: none; }
+  .photo-strip-track { animation: none; }
+}

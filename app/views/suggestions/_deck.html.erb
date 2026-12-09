@@ -36,7 +36,7 @@
       <% if event.vote_launched? %>
         <%= button_to "Submit my votes", submit_votes_event_path(event), method: :patch,
                       class: "btn btn-primary w-100 py-2 mt-2",
-                      form: { data: { turbo_confirm: "Submit your votes? You won't be able to change your stars afterwards." } } %>
+                      form: { data: { turbo_confirm: "Submit your votes? You won't be able to change your stars afterwards.", confirm_button: "Submit" } } %>
       <% else %>
         <%= link_to "Back to the trip", event_path(event), class: "btn btn-primary w-100 py-2 mt-2" %>
       <% end %>

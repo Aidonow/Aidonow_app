@@ -14,12 +14,13 @@ class SuggestionsController < ApplicationController
     @cards = cards_to_show
   end
 
-  # POST /events/:event_id/suggestions — asks the AI for new suggestions
+  # POST /events/:event_id/suggestions — asks the AI again (Try again on the event page),
+  # back to the event page, which shows the AI's progress
   def create
     authorize Suggestion.new(event: @event)
 
     @event.generate_suggestions_later!
-    redirect_to event_suggestions_path(@event), status: :see_other
+    redirect_to @event, notice: "The AI is preparing new suggestions.", status: :see_other
   end
 
   private

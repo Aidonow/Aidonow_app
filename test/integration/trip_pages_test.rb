@@ -46,7 +46,7 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     assert_select ".trip-card.trip-card-past .card-title-sm", "Lisbon"
     assert_select ".trip-card-footer .caption", "2 people"
     assert_select ".trip-card-footer .trip-status-profiles", text: "Sharing profile", count: 2
-    assert_select "turbo-cable-stream-source", 2 # each card follows its trip live
+    assert_select "turbo-cable-stream-source", 3 # each card follows its trip live, + the member's notifications
     assert_select ".section-title", "My history"
     assert_select "a[href=?]", new_event_path
     assert_select ".action-bar .justify-content-center a[href=?]", new_event_path, text: "+ New event"

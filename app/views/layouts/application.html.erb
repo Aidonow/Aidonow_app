@@ -35,5 +35,16 @@
 <%= render "shared/flashes" %>
 
     <%= yield %>
+
+    <%# App-style window for data-turbo-confirm (lib/confirm_dialog.js) %>
+    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-dialog-text" data-turbo-permanent>
+      <form method="dialog">
+        <p id="confirm-dialog-text" class="confirm-dialog-text"></p>
+        <div class="confirm-dialog-actions">
+          <button value="cancel" class="btn btn-ghost">Cancel</button>
+          <button value="confirm" class="btn btn-primary">Confirm</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

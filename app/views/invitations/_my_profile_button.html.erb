@@ -1,11 +1,10 @@
 <%# locals: event, shared %>
 <%# Shown on your own row in "Group members": share or withdraw your profile %>
+<%# Nothing once the vote is launched: profiles are locked, the AI has already used them %>
 <% if event.vote_launched? %>
-  <%# Profiles are locked once the vote is launched: the AI has already used them %>
-  <span class="caption" title="Profiles are locked once the vote is launched">🔒 Locked</span>
 <% elsif shared %>
   <%= button_to "Cancel", event_preference_path(event), method: :delete, class: "btn-link-ink",
-                form: { data: { turbo_confirm: "Stop sharing your profile for this trip?" } } %>
+                form: { data: { turbo_confirm: "Stop sharing your profile for this trip?", confirm_button: "Stop sharing" } } %>
 <% else %>
   <%= link_to "Share my profile", edit_event_preference_path(event), class: "btn btn-primary btn-sm text-nowrap" %>
 <% end %>

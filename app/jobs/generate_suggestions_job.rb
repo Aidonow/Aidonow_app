@@ -11,5 +11,19 @@ class GenerateSuggestionsJob < ApplicationJob
     event.update_column(:suggestions_status, "failed")
   ensure
     event.refresh_pages
+    notify(event)
+  end
+
+  private
+
+  # Everyone can vote, or the organizer can try again
+  def notify(event)
+    if event.suggestions_failed?
+      Notification.notify(event, "suggestions_failed", to: event.user)
+    else
+      Notification.notify(event, "suggestions_ready", to: event.members)
+    end
+  rescue StandardError => e
+    Rails.logger.error("[GenerateSuggestionsJob] notify event #{event.id}: #{e.class}: #{e.message}")
   end
 end

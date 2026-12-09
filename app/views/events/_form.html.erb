@@ -1,6 +1,7 @@
 <%# locals: event %>
 <%= simple_form_for event, html: { id: "trip-form" } do |f| %>
-  <div class="position-relative" data-controller="place-search">
+  <div class="position-relative" data-controller="place-search"
+       data-place-search-url-value="<%= destinations_path %>">
     <%= f.input :destination, placeholder: "London",
                 input_html: { autofocus: true, autocomplete: "off", role: "combobox",
                               aria: { autocomplete: "list", expanded: false, controls: "place-suggestions" },

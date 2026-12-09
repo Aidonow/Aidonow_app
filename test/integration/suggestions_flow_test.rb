@@ -136,10 +136,10 @@ class SuggestionsGenerationTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs do
       post event_suggestions_path(@event)
     end
-    assert_redirected_to event_suggestions_path(@event)
+    assert_redirected_to event_path(@event)
     assert_equal "ready", @event.reload.suggestions_status
 
-    follow_redirect!
+    get event_suggestions_path(@event)
     assert_select ".deck-card h3", "Mezze Lane"
     assert_select "button", { text: /Ask the AI/, count: 0 }
   end
@@ -148,7 +148,8 @@ class SuggestionsGenerationTest < ActionDispatch::IntegrationTest
     sign_in @org
     post event_suggestions_path(@event)
     assert_enqueued_jobs 1, only: GenerateSuggestionsJob
-    follow_redirect!
+    assert_redirected_to event_path(@event)
+    get event_suggestions_path(@event)
     assert_select ".ai-panel", /The AI is reading everyone’s preferences/
   end
 
@@ -157,7 +158,7 @@ class SuggestionsGenerationTest < ActionDispatch::IntegrationTest
     sign_in @org
     perform_enqueued_jobs { post event_suggestions_path(@event) }
     assert_equal "failed", @event.reload.suggestions_status
-    follow_redirect!
+    get event_suggestions_path(@event)
     assert_select ".note", /could not prepare suggestions/
   end
 
