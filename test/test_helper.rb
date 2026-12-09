@@ -3,9 +3,13 @@ require_relative "../config/environment"
 require "rails/test_help"
 require_relative "support/fake_openai_client"
 require_relative "support/fake_photo_finder"
+require_relative "support/fake_route_finder"
 
-# Tests never call Google Places
+# Tests never call Google (Places, Routes)
 SuggestionsGenerator.photo_finder_builder = -> { FakePhotoFinder.new }
+GenerateTripPlanJob.route_finder_builder = -> { FakeRouteFinder.new }
+# .env is loaded in tests too: the map view is off unless a test turns it on
+ENV.delete("GOOGLE_MAPS_BROWSER_KEY")
 
 module ActiveSupport
   class TestCase

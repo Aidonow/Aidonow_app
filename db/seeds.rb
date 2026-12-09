@@ -179,6 +179,13 @@ LYON_PLACES = [
   { name: "Les Halles Paul Bocuse", kind: "eat", emoji: "🧀", label: "Food hall", price: "$$",
     area: "Part-Dieu", content: "🦪 Oysters, cheese and pralines\n🌱 Vegetarian stands" }
 ].freeze
+# Where they are, for the map of the plan: no call to Google in the seeds
+LYON_POSITIONS = {
+  "Basilique Notre-Dame de Fourvière" => [45.7623, 4.8227], "Daniel et Denise Saint-Jean" => [45.7620, 4.8273],
+  "Traboules du Vieux Lyon" => [45.7639, 4.8275], "Parc de la Tête d'Or" => [45.7772, 4.8556],
+  "Café Comptoir Abel" => [45.7540, 4.8258], "Musée des Confluences" => [45.7326, 4.8181],
+  "Les Halles Paul Bocuse" => [45.7629, 4.8506]
+}.freeze
 # [place, start, end, trip to the next place] — day 1 then day 2
 LYON_DAYS = [
   [["Basilique Notre-Dame de Fourvière", "10:00", "11:30", "~15 min walk"],
@@ -202,6 +209,8 @@ lyon.update_columns(vote_deadline: 2.days.ago, suggestions_status: "ready", plan
 
 lyon_ids = LYON_PLACES.to_h do |attrs|
   place = lyon.suggestions.find_or_create_by!(name: attrs[:name]) { |s| s.assign_attributes(attrs) }
+  latitude, longitude = LYON_POSITIONS.fetch(attrs[:name])
+  place.update_columns(latitude: latitude, longitude: longitude)
   everyone.each_with_index { |user, i| place.votes.find_or_create_by!(user: user) { |v| v.rating = [5, 4][i % 2] } }
   [attrs[:name], place.id]
 end

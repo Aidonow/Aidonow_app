@@ -31,8 +31,8 @@
         <%= image_tag "aidonow-logo-dessin.gif", alt: "", width: 120, height: 120 %>
       </picture>
       <h3 class="vote-tracker-title">The AI is preparing the suggestions…</h3>
+      <%= render "suggestions/ai_steps", event: event %>
     <% end %>
-    <%= render "suggestions/ai_steps", event: event %>
   <% when 3 %>
     <h3 class="vote-tracker-title">Vote open</h3>
     <p class="caption mb-0">

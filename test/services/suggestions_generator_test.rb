@@ -208,27 +208,54 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
     assert_equal 0, Vote.count
   end
 
-  test "adds the Google Places photo when the place is found, keeps the emoji cover otherwise" do
-    finder = FakePhotoFinder.new(
-      "Tate Modern, Bankside, London" => { place_id: "ChIJtate", photo_url: "https://lh3.example/tate.jpg",
-                                           photo_attribution: "Jane Doe" }
-    )
+  # Runs the generator with a fake Google Places
+  def generate_with(finder)
     default = SuggestionsGenerator.photo_finder_builder
     SuggestionsGenerator.photo_finder_builder = -> { finder }
-    begin
-      SuggestionsGenerator.new(@event, client: @client).call
-    ensure
-      SuggestionsGenerator.photo_finder_builder = default
-    end
+    SuggestionsGenerator.new(@event, client: @client).call
+  ensure
+    SuggestionsGenerator.photo_finder_builder = default
+  end
+
+  test "a place Google confirms gets its id, photo and position; one it can't check is kept as it is" do
+    finder = FakePhotoFinder.new(
+      { "Tate Modern, Bankside, London" => { place_id: "ChIJtate", photo_url: "https://lh3.example/tate.jpg",
+                                             photo_attribution: "Jane Doe", latitude: 51.5076, longitude: -0.0994 } },
+      destination: { latitude: 51.5072, longitude: -0.1276 }
+    )
+    generate_with(finder)
 
     assert_equal ["Mezze Lane, Bankside, London", "Tate Modern, Bankside, London"], finder.queries.sort
     tate = @event.suggestions.find_by(name: "Tate Modern")
     assert_equal "https://lh3.example/tate.jpg", tate.photo_url
     assert_equal "Jane Doe", tate.photo_attribution
+    assert_equal [51.5076, -0.0994], [tate.latitude, tate.longitude]
     assert_includes tate.maps_url, "&query_place_id=ChIJtate"
     mezze = @event.suggestions.find_by(name: "Mezze Lane")
     assert_nil mezze.photo_url
+    assert_nil mezze.latitude
     assert_not_includes mezze.maps_url, "query_place_id"
+  end
+
+  test "a place Google rejects is removed before the group sees it" do
+    rejected = PlacePhotoFinder::Result.new(status: :rejected, reason: "not on Google Maps")
+    many = ANSWER + [{ kind: "eat", name: "Ghost Diner", area: "Soho", reasons: [] }]
+    @client = FakeOpenAIClient.new(suggestions: many)
+    finder = FakePhotoFinder.new({ "Ghost Diner, Soho, London" => rejected })
+
+    suggestions = generate_with(finder)
+
+    assert_equal ["Mezze Lane", "Tate Modern"], suggestions.map(&:name).sort
+    assert_not @event.suggestions.exists?(name: "Ghost Diner")
+  end
+
+  test "when Google rejects more than half the places, the destination is the problem: all are kept" do
+    rejected = PlacePhotoFinder::Result.new(status: :rejected, reason: "Google found \"Somewhere else\"")
+    finder = FakePhotoFinder.new({ "Mezze Lane, Bankside, London" => rejected, "Tate Modern, Bankside, London" => rejected })
+
+    generate_with(finder)
+
+    assert_equal 2, @event.suggestions.count
   end
 
   test "sends the model and a strict JSON schema" do
@@ -243,6 +270,21 @@ class SuggestionsGeneratorTest < ActiveSupport::TestCase
   test "a cut-off answer raises" do
     client = FakeOpenAIClient.new(suggestions: ANSWER, finish_reason: :length)
     assert_raises(SuggestionsGenerator::Error) { SuggestionsGenerator.new(@event, client: client).call }
+  end
+
+  test "an answer without any place is asked again once" do
+    client = FakeOpenAIClient.new(answers: [{ suggestions: [] }, { suggestions: ANSWER }])
+    SuggestionsGenerator.new(@event, client: client).call
+    assert_equal 2, client.calls
+    assert_equal ["Mezze Lane", "Tate Modern"], @event.suggestions.order(:id).pluck(:name)
+  end
+
+  test "two answers without any place raise and keep the old suggestions" do
+    @event.suggestions.create!(name: "Old place", kind: "eat")
+    client = FakeOpenAIClient.new(suggestions: [])
+    assert_raises(SuggestionsGenerator::Error) { SuggestionsGenerator.new(@event, client: client).call }
+    assert_equal 2, client.calls
+    assert_equal ["Old place"], @event.suggestions.pluck(:name)
   end
 
   test "a refusal raises and keeps the old suggestions" do

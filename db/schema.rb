@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -70,6 +70,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "plan"
+    t.jsonb "routes"
     t.index ["event_id"], name: "index_results_on_event_id"
   end
 
@@ -246,6 +247,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_130000) do
     t.string "google_place_id"
     t.string "photo_url"
     t.string "photo_attribution"
+    t.float "latitude"
+    t.float "longitude"
     t.index ["event_id", "kind"], name: "index_suggestions_on_event_id_and_kind"
     t.index ["event_id"], name: "index_suggestions_on_event_id"
   end

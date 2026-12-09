@@ -34,13 +34,38 @@ class TripPlanGeneratorTest < ActiveSupport::TestCase
     assert_includes generator.prompt, "Departure: Monday 15 November 2027, no time given (evening)"
   end
 
-  test "the rules: places by id only, time window, opening hours, durations, nearby places" do
+  test "the rules: places by id only, trip window, usual hours, meals, zones, one id once" do
     rules = TripPlanGenerator::SYSTEM_PROMPT
-    assert_match(/Use only places from the list, by their id/, rules)
-    assert_match(/nothing starts before the arrival, everything ends before the departure/, rules)
-    assert_match(/never schedule a place when it is usually closed/, rules)
-    assert_match(/estimate a realistic time for each place/, rules)
-    assert_match(/keep places close together/, rules)
+    assert_match(/Use only the supplied place IDs, each at most once/, rules)
+    assert_match(/Every ID appears exactly once/, rules)
+    assert_match(/Respect the group's constraints/, rules)
+    assert_match(/trip window > meals > route > number of places/, rules)
+    assert_match(/Nothing starts before arrival; everything ends by departure/, rules)
+    assert_match(/A short outing uses only its window/, rules)
+    assert_match(/never before 12:00/, rules)
+    assert_match(/never before 19:00/, rules)
+    assert_match(/One zone per day, or neighbouring zones/, rules)
+    assert_match(/Never state opening hours, closing days or admission times/, rules)
+  end
+
+  test "the places close to each other are grouped in zones, with the nearest zones" do
+    @tate.update!(latitude: 51.5076, longitude: -0.0994)
+    globe = @event.suggestions.create!(name: "Shakespeare's Globe", kind: "activity", area: "Bankside",
+                                       latitude: 51.5081, longitude: -0.0972)
+    eye = @event.suggestions.create!(name: "London Eye", kind: "activity", area: "South Bank",
+                                     latitude: 51.5033, longitude: -0.1196)
+    [globe, eye].each { |s| s.votes.create!(user: @tom, rating: 4) }
+    prompt = TripPlanGenerator.new(@event, places: ResultPlanBuilder.new(@event.reload).plannable,
+                                           client: FakeOpenAIClient.new(answer: {})).prompt
+
+    assert_includes prompt, "| Bankside | 4.5★ from 2 votes | zone A | 51.5076,-0.0994"
+    assert_includes prompt, "Zone A (Bankside): ids #{@tate.id}, #{globe.id} | nearest: B 1.5 km"
+    assert_includes prompt, "Zone B (South Bank): ids #{eye.id} | nearest: A 1.5 km"
+  end
+
+  test "places Google couldn't locate: no zone, the AI uses their area" do
+    assert_includes generator.prompt, "| Bankside | 4.5★ from 2 votes | no zone"
+    assert_includes generator.prompt, "Zones: unknown, use the areas"
   end
 
   test "sends a strict schema and returns the plan" do

@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Aidonow App" %></title>
+    <title><%= content_for(:title) || "Aidonow" %></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Aidonow App">
+    <meta name="application-name" content="Aidonow">
     <meta name="mobile-web-app-capable" content="yes">
+    <%# iPhone home screen: the name under the icon, and a light status bar like the cream navbar %>
+    <meta name="apple-mobile-web-app-title" content="Aidonow">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
@@ -15,12 +18,13 @@
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+    <%# Installable app: Android reads the manifest (icons, name, colours); iPhone too since iOS 16.4 %>
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
 
-    <%# Browser tab: the plane on a transparent background. Phones and the installed app: icon.png (cream background) %>
+    <%# Browser tab: the plane on a transparent background.
+        iPhone home screen: apple-touch-icon.png, 180 px on a full cream background (iOS fills transparency in black) %>
     <link rel="icon" href="/favicon.png" type="image/png">
-    <link rel="apple-touch-icon" href="/icon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 
     <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>

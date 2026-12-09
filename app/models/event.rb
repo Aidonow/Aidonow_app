@@ -62,9 +62,11 @@ class Event < ApplicationRecord
     suggestions_status == "generating" && !stale?(suggestions_started_at)
   end
 
-  # The AI answered with an error, or its job died on the way
+  # The AI answered with an error, its job died on the way, or it finished without any place
+  # (older events: an empty answer used to count as done)
   def suggestions_failed?
-    suggestions_status == "failed" || (suggestions_status == "generating" && stale?(suggestions_started_at))
+    suggestions_status == "failed" || (suggestions_status == "generating" && stale?(suggestions_started_at)) ||
+      (suggestions_status == "ready" && suggestions.none?)
   end
 
   # Asks the AI for suggestions (GenerateSuggestionsJob), unless it is already at work
