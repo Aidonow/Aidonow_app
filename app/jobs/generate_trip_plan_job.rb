@@ -17,6 +17,7 @@ class GenerateTripPlanJob < ApplicationJob
     ai_plan = places.any? ? ask_ai(event, places) : nil
     plan = ai_plan ? ResultPlanBuilder.new(event, ai_plan: ai_plan) : builder
     event.create_result!(content: plan.to_text, plan: ai_plan, routes: routes(event, plan))
+    Notification.notify(event, "plan_ready", to: event.members)
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
     nil # saved meanwhile
   ensure

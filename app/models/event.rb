@@ -11,6 +11,7 @@ class Event < ApplicationRecord
   has_many :suggestions, dependent: :destroy
   has_many :votes, through: :suggestions
   has_one :result, dependent: :destroy
+  has_many :notifications, dependent: :destroy
   has_secure_token :invitation_link
   serialize :kinds, coder: JSON, type: Array
 
@@ -97,6 +98,18 @@ class Event < ApplicationRecord
     preferences.where.not(voted_at: nil).pluck(:user_id)
   end
 
+  # Members who have shared their profile (tracker avatars, steps 0 and 1)
+  def shared_user_ids
+    shared_preferences.distinct.pluck(:user_id)
+  end
+
+  # Voted places with a photo, best average first; each answers #average_rating (tracker, step 4)
+  def rated_photos
+    suggestions.where.not(photo_url: [nil, ""]).joins(:votes).group(:id)
+               .select("suggestions.*, AVG(votes.rating) AS average_rating")
+               .order("average_rating DESC", :id)
+  end
+
   def voted?(user)
     preferences.where(user: user).where.not(voted_at: nil).exists?
   end
@@ -122,23 +135,25 @@ class Event < ApplicationRecord
   # Locks the user's votes; the last one to vote closes the vote right away
   def submit_votes!(user)
     preferences.find_by!(user: user).update!(voted_at: Time.current)
-    close_vote_if_everyone_voted!
+    close_vote_if_everyone_voted!(by: user)
   end
 
   # Also called when someone who hadn't voted is removed from the trip
-  def close_vote_if_everyone_voted!
+  def close_vote_if_everyone_voted!(by: nil)
     return unless vote_open? && everyone_voted?
 
     update!(vote_deadline: Time.current)
-    plan_later!
+    plan_later!(by: by)
   end
 
   # Once the vote is closed with ratings, asks the AI for the trip plan (GenerateTripPlanJob), only once:
   # the first caller sets plan_status, the others see it set and do nothing.
   # A job that died (still "generating" after AI_STALE_AFTER) is started again.
-  def plan_later!
+  # by: who closed the vote (the last one to vote), not told about it
+  def plan_later!(by: nil)
     return if Result.exists?(event_id: id) || !vote_closed? || !votes.exists?
 
+    first_start = Event.where(id: id, plan_status: nil).exists? # a restarted job doesn't tell again
     now = Time.current
     startable = Event.where(id: id, plan_status: nil)
                      .or(Event.where(id: id, plan_status: "generating", plan_started_at: [nil, ...(now - AI_STALE_AFTER)]))
@@ -147,6 +162,7 @@ class Event < ApplicationRecord
     self.plan_status = "generating"
     self.plan_started_at = now
     refresh_pages # update_all skips the callbacks
+    Notification.notify(self, "vote_closed", to: members, except: by) if first_start
     GenerateTripPlanJob.perform_later(self)
   end
 
@@ -183,6 +199,7 @@ class Event < ApplicationRecord
   def launch_vote!(hours)
     update!(vote_deadline: hours.hours.from_now)
     VoteDeadlineJob.set(wait_until: vote_deadline).perform_later(self)
+    Notification.notify(self, "vote_launched", to: members, except: user)
     return if suggestions.exists?
 
     generate_suggestions_later!

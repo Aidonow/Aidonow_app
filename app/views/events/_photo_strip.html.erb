@@ -1,0 +1,16 @@
+<%# locals: photos — voted places scrolling by while the AI builds the plan (tracker, step 4).
+    The list is repeated so the loop has no gap; the strip is decorative, the text below says what happens. %>
+<% tiles = photos.cycle.first([photos.size, 6].max) %>
+<div class="photo-strip" aria-hidden="true">
+  <div class="photo-strip-track" style="--tiles: <%= tiles.size %>">
+    <% (tiles + tiles).each do |s| %>
+      <figure class="photo-strip-tile">
+        <%= image_tag s.photo_url, alt: "", loading: "lazy" %>
+        <figcaption>
+          <span class="photo-strip-stars">★ <%= number_with_precision(s.average_rating, precision: 1) %></span>
+          <span class="photo-strip-name"><%= s.name %></span>
+        </figcaption>
+      </figure>
+    <% end %>
+  </div>
+</div>

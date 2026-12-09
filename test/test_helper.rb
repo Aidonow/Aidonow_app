@@ -8,6 +8,7 @@ require_relative "support/fake_route_finder"
 # Tests never call Google (Places, Routes)
 SuggestionsGenerator.photo_finder_builder = -> { FakePhotoFinder.new }
 GenerateTripPlanJob.route_finder_builder = -> { FakeRouteFinder.new }
+DestinationsController.autocomplete_builder = -> { ->(q) { q.to_s.start_with?("lon") ? [{ name: "London", context: "UK", value: "London, UK" }] : [] } }
 # .env is loaded in tests too: the map view is off unless a test turns it on
 ENV.delete("GOOGLE_MAPS_BROWSER_KEY")
 

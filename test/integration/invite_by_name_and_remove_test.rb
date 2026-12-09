@@ -74,7 +74,7 @@ class InviteByNameAndRemoveTest < ActionDispatch::IntegrationTest
 
     sign_in @org
     get event_path(@event)
-    assert_select "form[action=?] button", invitation_path(invitation), text: "Remove"
+    assert_select "form[action=?] button[aria-label=?] i.fa-user-minus", invitation_path(invitation), "Remove Hugo from the trip"
 
     delete invitation_path(invitation)
     assert_redirected_to event_path(@event)
@@ -90,7 +90,7 @@ class InviteByNameAndRemoveTest < ActionDispatch::IntegrationTest
     other = @event.invitations.create!(user: @karim)
     sign_in @hugo
     get event_path(@event)
-    assert_select "button", text: "Remove", count: 0
+    assert_select "button[aria-label^='Remove']", 0
     delete invitation_path(other)
     assert @event.invitations.exists?(user: @karim)
   end

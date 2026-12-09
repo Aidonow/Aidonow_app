@@ -1,5 +1,6 @@
-// Pop-up messages, mobile first: across the top of the screen, never over the deck's stars (at the bottom)
-.flashes {
+// Pop-ups, app style (shared/_flashes, notifications/_notification): white cards sliding in from the top,
+// never over the deck's stars (at the bottom). A thin bar shows the time left before they hide.
+.toasts {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 12px);
   left: 12px;
@@ -7,15 +8,132 @@
   z-index: 1080;
   max-width: 480px;
   margin: 0 auto;
-  pointer-events: none; // only the messages themselves catch taps
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none; // only the pop-ups themselves catch taps
 }
-.flashes .alert {
+
+.app-toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgba($surface, .97);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba($ink, .16), 0 1px 3px rgba($ink, .08);
+  color: $ink;
+  text-decoration: none;
   pointer-events: auto;
-  border: 0;
-  border-radius: 14px;
-  font-weight: 600;
-  box-shadow: 0 6px 20px rgba($ink, .16);
-  margin-bottom: .5rem;
+  animation: app-toast-in .35s cubic-bezier(.2, 1.2, .4, 1) both;
+  transition: transform .15s;
+
+  &:hover { color: $ink; }
 }
-.flashes .alert-info    { background: $mint; color: #0E5E47; }
-.flashes .alert-warning { background: $surface-2; color: $red; }
+
+.app-toast-leaving { animation: app-toast-out .25s ease-in both; }
+
+.app-toast-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 15px;
+}
+.app-toast-ok   .app-toast-icon { background: $mint; color: $green; }
+.app-toast-warn .app-toast-icon { background: rgba($red, .12); color: $red; }
+.app-toast-icon-step            { background: $surface-2; font-size: 18px; }
+
+.app-toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.app-toast-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: $muted;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-toast-text { font-size: 14px; font-weight: 700; line-height: 1.3; }
+
+.app-toast-close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: $cream;
+  color: $muted;
+  font-size: 13px;
+}
+
+.app-toast-go { flex-shrink: 0; color: $coral; font-size: 14px; }
+
+.app-toast-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: $coral;
+  opacity: .5;
+  transform-origin: left;
+  animation: app-toast-timer var(--toast-delay, 4s) linear both;
+}
+.app-toast-ok   .app-toast-timer { background: $green; }
+.app-toast-warn .app-toast-timer { background: $red; }
+
+@keyframes app-toast-in {
+  from { transform: translateY(-120%) scale(.96); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+@keyframes app-toast-out {
+  to { transform: translateY(-120%); opacity: 0; }
+}
+@keyframes app-toast-timer {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+// Confirm window (lib/confirm_dialog.js), instead of the browser's grey confirm()
+.confirm-dialog {
+  width: calc(100% - 32px);
+  max-width: 340px;
+  padding: 22px 20px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: $surface;
+  color: $ink;
+  box-shadow: 0 20px 50px rgba($ink, .25);
+  text-align: center;
+
+  &[open] { animation: confirm-dialog-in .25s cubic-bezier(.2, 1.2, .4, 1); }
+  &::backdrop { background: rgba($ink, .45); backdrop-filter: blur(2px); }
+}
+
+.confirm-dialog-text { font-size: 16px; font-weight: 700; line-height: 1.4; margin: 0 0 18px; }
+
+.confirm-dialog-actions {
+  display: flex;
+  gap: 10px;
+  .btn { flex: 1; }
+}
+
+.btn-danger-solid,
+.btn-danger-solid:hover,
+.btn-danger-solid:focus { background: $red; border-color: $red; color: #fff; }
+
+@keyframes confirm-dialog-in {
+  from { transform: scale(.9); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toast, .app-toast-leaving, .confirm-dialog[open] { animation: none; }
+  .app-toast-timer { animation: none; opacity: 0; }
+}

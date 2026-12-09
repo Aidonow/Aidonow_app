@@ -11,6 +11,7 @@
       <%= event.shared_preferences.where(user_id: event.members.map(&:id)).count %> of <%= event.members.size %> shared.
       The vote can start once everyone has shared their profile.
     </p>
+    <%= render "events/member_avatars", event: event, done_ids: event.shared_user_ids, label: "Profiles shared" %>
   <% when 1 %>
     <h3 class="vote-tracker-title">Everyone has shared their profile 🎉</h3>
     <p class="caption mb-0">
@@ -20,16 +21,27 @@
         Waiting for <%= display_name(event.user) %> to launch the vote.
       <% end %>
     </p>
+    <%= render "events/member_avatars", event: event, done_ids: event.shared_user_ids, label: "Profiles shared" %>
   <% when 2 %>
     <% if event.suggestions_failed? %>
       <h3 class="vote-tracker-title">The AI couldn’t finish</h3>
       <p class="caption mb-0">Something went wrong while preparing the suggestions.</p>
     <% else %>
-      <%# The logo drawing itself while the AI works; a still logo for reduced motion %>
-      <picture class="ai-logo-drawing">
-        <source srcset="<%= asset_path("aidonow-logo.png") %>" media="(prefers-reduced-motion: reduce)">
-        <%= image_tag "aidonow-logo-dessin.gif", alt: "", width: 120, height: 120 %>
-      </picture>
+      <%# The logo drawing itself while the members' avatars orbit it and merge into it;
+          a still logo and still avatars for reduced motion %>
+      <% members = event.members %>
+      <div class="ai-finding">
+      <%= render "events/ai_matrix" %>
+      <div class="ai-orbit" aria-hidden="true" style="--n: <%= members.size %>">
+        <picture class="ai-logo-drawing">
+          <source srcset="<%= asset_path("aidonow-logo.png") %>" media="(prefers-reduced-motion: reduce)">
+          <%= image_tag "aidonow-logo-dessin.gif", alt: "", width: 120, height: 120 %>
+        </picture>
+        <% members.each_with_index do |member, i| %>
+          <span class="ai-orbit-avatar" style="--i: <%= i %>"><%= avatar(member, size: "lg") %></span>
+        <% end %>
+      </div>
+      </div>
       <h3 class="vote-tracker-title">The AI is preparing the suggestions…</h3>
       <%= render "suggestions/ai_steps", event: event %>
     <% end %>
@@ -40,10 +52,13 @@
       (in <%= distance_of_time_in_words_to_now(event.vote_deadline) %>)
       · <strong><%= event.voted_count %> of <%= event.members.size %></strong> voted
     </p>
+    <%= render "events/member_avatars", event: event, done_ids: event.voted_user_ids, label: "Votes submitted" %>
   <% else %>
     <% if step == 4 && event.generating_plan? %>
       <h3 class="vote-tracker-title">The AI is preparing your plan…</h3>
       <p class="caption mb-0">Vote ended <%= l(event.vote_deadline, format: :short) %>.</p>
+      <% photos = event.rated_photos.to_a %>
+      <%= render "events/photo_strip", photos: photos if photos.any? %>
       <%= render "results/plan_steps", event: event, places: ResultPlanBuilder.new(event).plannable.size %>
     <% elsif step == 4 %>
       <h3 class="vote-tracker-title">Vote closed</h3>

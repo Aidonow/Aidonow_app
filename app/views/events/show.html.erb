@@ -35,7 +35,7 @@
   <% if @organizer %>
     <div class="mt-5 text-center">
       <%= button_to "Delete this trip", event_path(@event), method: :delete, class: "btn-link-danger",
-                    form: { data: { turbo_confirm: "Delete this trip?" } } %>
+                    form: { data: { turbo_confirm: "Delete this trip?", confirm_button: "Delete", confirm_danger: true } } %>
     </div>
   <% end %>
 </div>

@@ -44,7 +44,7 @@
     <% elsif deck.all_rated? %>
       <%= button_to "Submit my votes", submit_votes_event_path(event), method: :patch,
                     class: "btn btn-primary w-100 py-2",
-                    form: { data: { turbo_confirm: "Submit your votes? You won't be able to change your stars afterwards." } } %>
+                    form: { data: { turbo_confirm: "Submit your votes? You won't be able to change your stars afterwards.", confirm_button: "Submit" } } %>
     <% else %>
       <%= link_to "Rate the rest (#{deck.rated_count}/#{deck.size})", event_suggestions_path(event),
                   class: "btn btn-primary w-100 py-2" %>

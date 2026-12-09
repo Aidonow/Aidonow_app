@@ -10,6 +10,7 @@ class User < ApplicationRecord
   has_many :preferences, dependent: :destroy
   has_one :profile, -> { where(event_id: nil) }, class_name: "Preference"
   has_many :votes, dependent: :destroy
+  has_many :notifications, dependent: :destroy
 
   # Pictures the user can pick in their profile: app/assets/images/avatars/<name>.webp (Aido first)
   AVATARS = (["aido"] + (Dir[Rails.root.join("app/assets/images/avatars/*.webp")]

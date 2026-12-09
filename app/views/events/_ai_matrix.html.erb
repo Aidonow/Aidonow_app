@@ -1,0 +1,15 @@
+<%# Background of the AI step: columns of preferences falling like a "matrix".
+    The whole catalog of the app, never the group's own choices: nobody sees what the others put
+    in their profile. Each word goes in one column, each column is repeated so the loop has no gap. %>
+<% catalog = [Preference::FOODS, Preference::INTERESTS, Preference::CONSTRAINTS,
+              Preference::EAT_STYLES, Preference::ACTIVITY_STYLES].flat_map(&:values).uniq %>
+<% columns = 30 %>
+<div class="ai-matrix" aria-hidden="true">
+  <% columns.times do |c| %>
+    <% words = catalog.select.with_index { |_, i| i % columns == c } %>
+    <% words = words.cycle.first(4) if words.size < 4 # tall enough to fill the card, no gap in the loop %>
+    <div class="ai-matrix-column" style="--speed: <%= 2.5 + (c * 7) % 5 * 0.6 %>s; --delay: -<%= (c * 1.3).round(1) %>s">
+      <% (words + words).each do |w| %><span><%= w %></span><% end %>
+    </div>
+  <% end %>
+</div>

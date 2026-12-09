@@ -1,0 +1,13 @@
+<%# locals: event, done_ids, label — one avatar per member; those in done_ids (shared their profile, or voted)
+    pop in with a green check. The page refreshes by itself (morph), so the class changes on the
+    same element and the animation plays the moment someone shares or votes. %>
+<ul class="tracker-avatars" aria-label="<%= label %>">
+  <% event.members.each do |member| %>
+    <% done = done_ids.include?(member.id) %>
+    <li id="tracker_avatar_<%= member.id %>" class="tracker-avatar <%= done ? 'is-done' : 'is-waiting' %>">
+      <%= avatar(member, size: "lg") %>
+      <% if done %><span class="tracker-avatar-check" aria-hidden="true"><i class="fa-solid fa-check"></i></span><% end %>
+      <span class="visually-hidden"><%= display_name(member) %>: <%= done ? "done" : "waiting" %></span>
+    </li>
+  <% end %>
+</ul>

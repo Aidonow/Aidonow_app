@@ -42,8 +42,13 @@
         <%= button_to "Remind", remind_invitation_path(invitation), method: :patch, class: "btn-link-ink" %>
       <% end %>
       <% if policy(invitation).destroy? %>
-        <%= button_to "Remove", invitation_path(invitation), method: :delete, class: "btn-link-danger",
-                      form: { data: { turbo_confirm: "Remove #{display_name(invitation.user)} from the trip? Their profile and votes will be deleted." } } %>
+        <% remove_label = "Remove #{display_name(invitation.user)} from the trip" %>
+        <%= button_to invitation_path(invitation), method: :delete, class: "btn-link-danger",
+                      title: remove_label, aria: { label: remove_label },
+                      form: { data: { turbo_confirm: "#{remove_label}? Their profile and votes will be deleted.",
+                                              confirm_button: "Remove", confirm_danger: true } } do %>
+          <i class="fa-solid fa-user-minus" aria-hidden="true"></i>
+        <% end %>
       <% end %>
     </div>
   </div>
