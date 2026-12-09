@@ -3,6 +3,8 @@ Rails.application.routes.draw do
   root to: "pages#home"
 
   get "up" => "rails/health#show", as: :rails_health_check
+  # Installable app ("Add to home screen"): name, icons and colours (app/views/pwa/manifest.json.erb)
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
 
   resources :events, only: [:show, :new, :create, :edit, :update, :destroy] do
     member do

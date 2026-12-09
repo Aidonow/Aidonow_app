@@ -5,13 +5,15 @@ class FakeOpenAIClient
   Choice = Struct.new(:message, :finish_reason)
   Response = Struct.new(:choices)
 
-  attr_reader :last_request
+  attr_reader :last_request, :calls
 
-  # answer: any JSON answer (e.g. a trip plan); suggestions: the usual SuggestionsGenerator answer
-  def initialize(suggestions: [], answer: nil, refusal: nil, finish_reason: :stop)
-    @answer = (answer || { suggestions: suggestions }).to_json
+  # answer: any JSON answer (e.g. a trip plan); suggestions: the usual SuggestionsGenerator answer;
+  # answers: one answer per call, the last one repeated
+  def initialize(suggestions: [], answer: nil, answers: nil, refusal: nil, finish_reason: :stop)
+    @answers = (answers || [answer || { suggestions: suggestions }]).map(&:to_json)
     @refusal = refusal
     @finish_reason = finish_reason
+    @calls = 0
   end
 
   def chat = self
@@ -19,7 +21,8 @@ class FakeOpenAIClient
 
   def create(**params)
     @last_request = params
-    content = @refusal ? nil : @answer
+    content = @refusal ? nil : @answers[[@calls, @answers.size - 1].min]
+    @calls += 1
     Response.new([Choice.new(Message.new(content, @refusal), @finish_reason)])
   end
 end

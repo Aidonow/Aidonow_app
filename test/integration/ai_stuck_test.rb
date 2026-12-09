@@ -23,12 +23,21 @@ class AiStuckTest < ActionDispatch::IntegrationTest
     get event_path(@event)
     assert_select ".vote-tracker-title", "The AI couldn’t finish"
     assert_select "form[action=?] button", event_suggestions_path(@event), "Try again"
+    assert_select ".vote-tracker .ai-typing", 0, "no steps typing while it has failed"
 
     assert_enqueued_jobs 1, only: GenerateSuggestionsJob do
       post event_suggestions_path(@event)
     end
     assert @event.reload.generating_suggestions?
     assert_in_delta Time.current, @event.suggestions_started_at, 5
+  end
+
+  test "suggestions done without any place (older empty answers): shown as failed, with Try again" do
+    @event.update_columns(vote_deadline: 1.day.from_now, suggestions_status: "ready", suggestions_started_at: 1.minute.ago)
+    get event_path(@event)
+    assert_select ".vote-tracker-title", "The AI couldn’t finish"
+    assert_select "form[action=?] button", event_suggestions_path(@event), "Try again"
+    assert_select ".vote-tracker .ai-typing", 0, "no steps typing while it has failed"
   end
 
   test "plan still generating after 5 min: opening the trip starts it again" do

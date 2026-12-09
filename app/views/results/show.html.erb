@@ -11,13 +11,18 @@
   days_count = @plan.trip_days_count
   summary = [pluralize(@plan.members_count, "person", plural: "people")]
   summary << (days_count > 1 ? "#{pluralize(days_count, 'day')}, #{pluralize(days_count - 1, 'night')}" : "Day trip")
+
+  # Vue carte (plan_view + plan_map) : une carte Google par jour. Sans clé navigateur, pas de bouton.
+  # La clé est visible dans la page : elle est limitée à « Maps JavaScript API » et aux domaines de l'app.
+  map_key = ENV["GOOGLE_MAPS_BROWSER_KEY"].presence
+  map_id = ENV["GOOGLE_MAPS_MAP_ID"].presence || "DEMO_MAP_ID"
 %>
 
 <%# Live updates: this page refreshes itself when the event changes (Event#refresh_pages) %>
 <%= turbo_stream_from @event %>
 
 <div class="results-page">
-  <div class="results-container">
+  <div class="results-container" <%= tag.attributes(data: { controller: ("plan-view" if map_key) }) %>>
 
     <!-- Retour à l'événement -->
     <div class="results-back">
@@ -51,12 +56,15 @@
         # En développement, ?now=2026-12-12T13:30 simule une heure pour tester / faire la démo
         simulated_now = params[:now].presence if Rails.env.development?
 
-        # Trajet estimé par l'IA : 🚇 en transports, 🚕 en voiture, 🚶 sinon
-        travel_icon = lambda do |text|
-          case text.to_s
-          when /metro|subway|tube|transit|bus|train|tram|rer/i then "🚇"
-          when /taxi|car|drive|uber/i then "🚕"
-          else "🚶"
+        # Les lieux d'un jour pour la carte, numérotés dans l'ordre de la journée
+        map_stops = lambda do |day|
+          day.steps.each_with_index.map do |step, i|
+            suggestion = step.suggestion
+            { number: i + 1, name: suggestion.name, lat: suggestion.latitude, lng: suggestion.longitude,
+              emoji: suggestion.emoji.presence || (suggestion.kind == "eat" ? "🍽️" : "📍"),
+              start: wall.(step.starts_at), end: wall.(step.ends_at).to_s,
+              # Le trajet vers le lieu suivant : tracé de Google (RouteFinder), sinon une ligne droite
+              mode: step.travel_mode, path: step.route&.dig("polyline") }
           end
         end
 
@@ -108,53 +116,87 @@
 
             <% edge_start = arrival if day.index.zero? %>
             <% edge_end = departure if day.index == last_index %>
-            <% if day.steps.any? || edge_start || edge_end %>
-              <ol class="plan-timeline" data-controller="plan-progress"
-                  <%= tag.attributes(data: { plan_progress_now_value: simulated_now }) %>>
-                <% if edge_start %>
-                  <li class="plan-row plan-edge" data-plan-progress-target="stop"
-                      data-start="<%= wall.(edge_start) %>" data-end="<%= wall.(edge_start) %>">
-                    <time class="plan-time" datetime="<%= edge_start.iso8601 %>"><strong><%= edge_start.strftime("%H:%M") %></strong></time>
-                    <span class="plan-icon" aria-hidden="true">🧳</span>
-                    <div class="plan-body"><span class="plan-edge-label">Arrival</span></div>
-                  </li>
-                <% end %>
-
-                <% day.steps.each do |step| %>
-                  <li class="plan-row" data-plan-progress-target="stop"
-                      data-start="<%= wall.(step.starts_at) %>" data-end="<%= wall.(step.ends_at) %>">
-                    <time class="plan-time" datetime="<%= step.starts_at.iso8601 %>">
-                      <strong><%= step.starts_at.strftime("%H:%M") %></strong>
-                      <% if step.ends_at %><span><%= step.ends_at.strftime("%H:%M") %></span><% end %>
-                    </time>
-                    <%= place_body.(step, slot: step.slot, note: step.note) %>
-                  </li>
-                  <% if step.travel_url %>
-                    <li class="plan-travel">
-                      <%= link_to "#{travel_icon.(step.travel)} #{step.travel || 'Walking route'}", step.travel_url,
-                                  target: "_blank", rel: "noopener noreferrer" %>
+            <%# Vue route : la frise du jour %>
+            <div data-plan-view-target="route">
+              <% if day.steps.any? || edge_start || edge_end %>
+                <ol class="plan-timeline" data-controller="plan-progress"
+                    data-action="plan-view:shown@window->plan-progress#update"
+                    <%= tag.attributes(data: { plan_progress_now_value: simulated_now }) %>>
+                  <% if edge_start %>
+                    <li class="plan-row plan-edge" data-plan-progress-target="stop"
+                        data-start="<%= wall.(edge_start) %>" data-end="<%= wall.(edge_start) %>">
+                      <time class="plan-time" datetime="<%= edge_start.iso8601 %>"><strong><%= edge_start.strftime("%H:%M") %></strong></time>
+                      <span class="plan-icon" aria-hidden="true">🧳</span>
+                      <div class="plan-body"><span class="plan-edge-label">Arrival</span></div>
                     </li>
                   <% end %>
-                <% end %>
 
-                <% if day.steps.empty? %>
-                  <li class="plan-free">Free day: nothing planned.</li>
-                <% end %>
+                  <% day.steps.each do |step| %>
+                    <li class="plan-row" data-plan-progress-target="stop"
+                        data-start="<%= wall.(step.starts_at) %>" data-end="<%= wall.(step.ends_at) %>">
+                      <time class="plan-time" datetime="<%= step.starts_at.iso8601 %>">
+                        <strong><%= step.starts_at.strftime("%H:%M") %></strong>
+                        <% if step.ends_at %><span><%= step.ends_at.strftime("%H:%M") %></span><% end %>
+                      </time>
+                      <%= place_body.(step, slot: step.slot, note: step.note) %>
+                    </li>
+                    <% if step.travel_url %>
+                      <li class="plan-travel">
+                        <%= link_to "#{step.travel_icon} #{step.travel || 'Walking route'}", step.travel_url,
+                                    target: "_blank", rel: "noopener noreferrer" %>
+                      </li>
+                    <% end %>
+                  <% end %>
 
-                <% if edge_end %>
-                  <li class="plan-row plan-edge" data-plan-progress-target="stop"
-                      data-start="<%= wall.(edge_end) %>" data-end="<%= wall.(edge_end) %>">
-                    <time class="plan-time" datetime="<%= edge_end.iso8601 %>"><strong><%= edge_end.strftime("%H:%M") %></strong></time>
-                    <span class="plan-icon" aria-hidden="true">🏁</span>
-                    <div class="plan-body"><span class="plan-edge-label">Departure</span></div>
-                  </li>
-                <% end %>
+                  <% if day.steps.empty? %>
+                    <li class="plan-free">Free day: nothing planned.</li>
+                  <% end %>
 
-                <%# Trajet en cours : le corail qui descend vers la prochaine vignette (placé par le JS) %>
-                <li class="plan-travel-line" aria-hidden="true" data-plan-progress-target="travelLine"></li>
-              </ol>
-            <% else %>
-              <p class="plan-free">Free day: nothing planned.</p>
+                  <% if edge_end %>
+                    <li class="plan-row plan-edge" data-plan-progress-target="stop"
+                        data-start="<%= wall.(edge_end) %>" data-end="<%= wall.(edge_end) %>">
+                      <time class="plan-time" datetime="<%= edge_end.iso8601 %>"><strong><%= edge_end.strftime("%H:%M") %></strong></time>
+                      <span class="plan-icon" aria-hidden="true">🏁</span>
+                      <div class="plan-body"><span class="plan-edge-label">Departure</span></div>
+                    </li>
+                  <% end %>
+
+                  <%# Trajet en cours : le corail qui descend vers la prochaine vignette (placé par le JS) %>
+                  <li class="plan-travel-line" aria-hidden="true" data-plan-progress-target="travelLine"></li>
+                </ol>
+              <% else %>
+                <p class="plan-free">Free day: nothing planned.</p>
+              <% end %>
+            </div>
+
+            <%# Vue carte : une carte du jour + sa légende (plan_map_controller.js), cachée jusqu'au bouton %>
+            <% if map_key %>
+              <div class="plan-map-card" data-plan-view-target="map" hidden>
+                <% if day.steps.any? %>
+                  <% stops = map_stops.(day) %>
+                  <div data-controller="plan-map" data-action="plan-view:shown@window->plan-map#shown"
+                       <%= tag.attributes(data: { plan_map_stops_value: stops.to_json, plan_map_api_key_value: map_key,
+                                                  plan_map_map_id_value: map_id, plan_map_now_value: simulated_now }) %>>
+                    <div class="plan-map" data-plan-map-target="canvas" role="region"
+                         aria-label="Map of <%= day.date.strftime('%A %-d %B') %>"></div>
+                    <ol class="plan-map-legend">
+                      <% day.steps.zip(stops).each do |step, stop| %>
+                        <li class="plan-map-legend-item" data-plan-map-target="legendItem">
+                          <span class="plan-map-legend-number"><%= stop[:number] %></span>
+                          <time datetime="<%= step.starts_at.iso8601 %>"><%= step.starts_at.strftime("%H:%M") %></time>
+                          <span class="plan-map-legend-name"><%= stop[:emoji] %> <%= stop[:name] %></span>
+                          <% if stop[:lat].nil? %><span class="plan-map-legend-off">not on the map</span><% end %>
+                        </li>
+                        <% if step.travel %>
+                          <li class="plan-map-legend-travel"><%= step.travel_icon %> <%= step.travel %></li>
+                        <% end %>
+                      <% end %>
+                    </ol>
+                  </div>
+                <% else %>
+                  <p class="plan-free">Free day: nothing planned.</p>
+                <% end %>
+              </div>
             <% end %>
           </section>
         <% end %>
@@ -208,6 +250,13 @@
 
     <!-- Barre d'actions collée en bas -->
     <div class="results-actions">
+      <% if map_key %>
+        <%# Bascule toute la page entre la vue route (frises) et la vue carte, retenue sur le téléphone %>
+        <button type="button" class="results-btn results-btn-outline" data-action="plan-view#toggle">
+          <i class="fa-solid fa-map-location-dot" aria-hidden="true" data-plan-view-target="icon"></i>
+          <span data-plan-view-target="label">Map view</span>
+        </button>
+      <% end %>
       <%= link_to "Go Home !", root_path, class: "results-btn results-btn-primary" %>
     </div>
 

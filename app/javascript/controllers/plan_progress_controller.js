@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { stopStates, nowFrom } from "lib/plan_clock"
 
 // The path of a day on "Plan decided!", like a delivery tracker: it follows the phone's clock.
 // Each stop (arrival, places, departure) has data-start and maybe data-end, as local wall times
@@ -9,6 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 //   while at the place and on the way, until the next stop is reached
 // Nothing is saved: it is only a view, recomputed every minute.
 // On opening, the page scrolls to where the group is (see scrollToFocus).
+// Where the group is comes from lib/plan_clock, shared with the map view.
 export default class extends Controller {
   static targets = ["stop", "travelLine"]
   static values = { now: String } // development only: ?now=2026-12-12T13:30 to simulate a time
@@ -30,25 +32,13 @@ export default class extends Controller {
     const stops = this.stopTargets
     if (stops.length === 0) return
 
-    const now = this.nowValue ? parse(this.nowValue) : new Date()
-    const times = stops.map((stop, i) => {
-      const start = parse(stop.dataset.start)
-      const next = stops[i + 1] && parse(stops[i + 1].dataset.start)
-      // No end time: the place lasts until the next one starts, or the end of the day
-      const end = stop.dataset.end ? parse(stop.dataset.end) : (next || endOfDay(start))
-      return { start, end }
-    })
-
-    // Where the group is: the last stop it reached (-1 before the first one)
-    const reached = times.findLastIndex(({ start }) => now >= start)
+    const { reached, states } = stopStates(
+      stops.map((stop) => ({ start: stop.dataset.start, end: stop.dataset.end })), nowFrom(this.nowValue)
+    )
 
     stops.forEach((stop, i) => {
-      const { start, end } = times[i]
-      const current = start <= now && now < end
-      stop.classList.toggle("is-done", i < reached || (i === reached && !current))
-      stop.classList.toggle("is-current", current)
-      stop.classList.toggle("is-upcoming", i > reached)
-      if (current) stop.setAttribute("aria-current", "step")
+      for (const state of ["done", "current", "upcoming"]) stop.classList.toggle(`is-${state}`, states[i] === state)
+      if (states[i] === "current") stop.setAttribute("aria-current", "step")
       else stop.removeAttribute("aria-current")
     })
 
@@ -99,14 +89,3 @@ export default class extends Controller {
   }
 }
 
-// "2026-12-12T09:00" → that wall time on the phone's clock
-function parse(text) {
-  const [date, time = "00:00"] = text.split("T")
-  const [y, m, d] = date.split("-").map(Number)
-  const [h, min] = time.split(":").map(Number)
-  return new Date(y, m - 1, d, h, min)
-}
-
-function endOfDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59)
-}

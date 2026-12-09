@@ -150,6 +150,13 @@ class SuggestionsGenerator
   def call
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     data = JSON.parse(ask_ai)
+    # The AI sometimes answers with no place at all (seen for a small Vietnamese province): ask once more
+    if Array(data["suggestions"]).empty?
+      Rails.logger.warn("[SuggestionsGenerator] event #{@event.id}: no place in the answer, asking again")
+      data = JSON.parse(ask_ai)
+    end
+    raise Error, "The AI suggested no place" if Array(data.fetch("suggestions")).empty?
+
     seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
     Suggestion.transaction do
       @event.suggestions.destroy_all
@@ -160,28 +167,49 @@ class SuggestionsGenerator
         )
       end
     end
-    add_photos
+    check_places
     Rails.logger.info(
       "[SuggestionsGenerator] event #{@event.id}: #{data['suggestions'].size} suggestions " \
       "in #{seconds.round(1)}s (#{MODEL}, effort #{REASONING_EFFORT})"
     )
-    @event.suggestions
+    @event.suggestions.reload # without the places removed by check_places
   rescue JSON::ParserError, KeyError => e
     raise Error, "Unexpected answer from the AI: #{e.message}"
   end
 
-  # Google Places id + photo for each card, a few at a time (about 1 s per batch).
-  # A place Google does not find keeps its gradient + emoji cover.
-  def add_photos
-    finder = self.class.photo_finder_builder.call
-    @event.suggestions.reload.each_slice(PHOTO_THREADS) do |batch|
-      found = batch.map { |s| Thread.new { finder.call(s.places_query) } }.map(&:value)
-      batch.zip(found).each do |suggestion, place|
-        next unless place
+  # Each place of the AI is checked on Google Places (PlacePhotoFinder), a few at a time:
+  # - found: it gets its Google id, photo and position (for the map of the plan);
+  # - rejected (Google doesn't know it, it is too far, has another name or is closed): it is removed,
+  #   the group never sees it. Nobody has voted yet, so nothing is lost;
+  # - unknown (no key, Google down): kept as it is.
+  # When more than half are rejected, the destination itself is likely the problem (ambiguous name,
+  # small town): everything is kept.
+  def check_places
+    suggestions = @event.suggestions.reload.to_a
+    return if suggestions.empty?
 
-        suggestion.update_columns(google_place_id: place[:place_id], photo_url: place[:photo_url],
-                                  photo_attribution: place[:photo_attribution])
-      end
+    finder = self.class.photo_finder_builder.call
+    near = finder.locate(@event.destination)
+    city = @event.destination
+    queries = suggestions.map { |s| [s.places_query, s.name, s.kind] } # built here: the threads don't touch the database
+    results = queries.each_slice(PHOTO_THREADS).flat_map do |batch|
+      batch.map do |query, name, kind|
+        Thread.new { finder.call(query, name: name, near: near, kind: kind, city: city) }
+      end.map(&:value)
+    end
+
+    checked = suggestions.zip(results)
+    checked.each { |suggestion, result| suggestion.update_columns(result.to_columns) if result.found? }
+    rejected = checked.select { |_, result| result.rejected? }
+    return if rejected.empty?
+
+    names = rejected.map { |s, result| "#{s.name} (#{result.reason})" }.join(", ")
+    if rejected.size * 2 > suggestions.size
+      Rails.logger.warn("[SuggestionsGenerator] event #{@event.id}: kept #{rejected.size}/#{suggestions.size} " \
+                        "places Google could not confirm, too many to remove: #{names}")
+    else
+      rejected.each { |suggestion, _| suggestion.destroy! }
+      Rails.logger.info("[SuggestionsGenerator] event #{@event.id}: removed #{names}")
     end
   end
 

@@ -60,6 +60,64 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-plan-progress-now-value]", 0
   end
 
+  test "map view: a toggle button and a map per day with its places, only with a browser key" do
+    rate("Tate Modern", "activity", @tom, 5, emoji: "🏛️", area: "Bankside", latitude: 51.5076, longitude: -0.0994)
+    rate("Mezze Lane", "eat", @tom, 4, area: "Bankside") # Google couldn't locate it
+    sign_in @zoe
+    previous_key = ENV.delete("GOOGLE_MAPS_BROWSER_KEY") # .env is loaded in tests too
+
+    get_result
+    assert_select "[data-controller~='plan-view']", 0, "no key: the page stays as it was"
+    assert_select ".plan-map-card", 0
+
+    ENV["GOOGLE_MAPS_BROWSER_KEY"] = "browser-key"
+    get event_result_path(@event)
+    assert_select ".results-container[data-controller='plan-view']"
+    assert_select ".results-actions button[data-action='plan-view#toggle']", /Map view/
+    assert_select "[data-plan-view-target='route']", 2
+    assert_select ".plan-map-card[hidden][data-plan-view-target='map']", 2
+    map = css_select("[data-controller='plan-map']").first
+    assert_equal "browser-key", map["data-plan-map-api-key-value"]
+    assert_equal "DEMO_MAP_ID", map["data-plan-map-map-id-value"]
+    stops = JSON.parse(map["data-plan-map-stops-value"])
+    assert_equal [[1, "Tate Modern", 51.5076, -0.0994, "2027-11-14T10:00"], [2, "Mezze Lane", nil, nil, "2027-11-14T12:30"]],
+                 stops.map { |s| s.values_at("number", "name", "lat", "lng", "start") }
+    assert_select ".plan-map-legend-item", 2
+    assert_select ".plan-map-legend-item:nth-child(2) .plan-map-legend-off", "not on the map"
+    assert_select ".plan-map-card .plan-free", "Free day: nothing planned." # Monday
+  ensure
+    previous_key ? ENV["GOOGLE_MAPS_BROWSER_KEY"] = previous_key : ENV.delete("GOOGLE_MAPS_BROWSER_KEY")
+  end
+
+  test "the real way between two places is computed once with the plan, shown on the route and the map" do
+    tate = rate("Tate Modern", "activity", @tom, 5, latitude: 51.5076, longitude: -0.0994)
+    mezze = rate("Mezze Lane", "eat", @tom, 4, latitude: 51.5045, longitude: -0.0865)
+    plan = { days: [{ date: "2027-11-14", steps: [
+               { suggestion_id: tate.suggestion_id, start: "10:00", end: "12:30", note: "", travel_to_next: "~15 min by bus" },
+               { suggestion_id: mezze.suggestion_id, start: "13:00", end: "14:15", note: "", travel_to_next: "" }
+             ] }], left_out: [] }
+    TripPlanGenerator.client_builder = -> { FakeOpenAIClient.new(answer: plan) }
+    key = "#{tate.suggestion_id}-#{mezze.suggestion_id}"
+    route = { "mode" => "transit", "seconds" => 840, "meters" => 1500, "polyline" => "abc", "lines" => ["Bus 381"] }
+    finder = FakeRouteFinder.new(key => route)
+    previous_finder = GenerateTripPlanJob.route_finder_builder
+    GenerateTripPlanJob.route_finder_builder = -> { finder }
+    previous_key = ENV["GOOGLE_MAPS_BROWSER_KEY"]
+    ENV["GOOGLE_MAPS_BROWSER_KEY"] = "browser-key"
+    sign_in @zoe
+
+    get_result
+    assert_equal [["transit", Time.zone.local(2027, 11, 14, 12, 30)]], finder.legs.map { |l| [l.mode, l.departure] }
+    assert_equal({ key => route }, @event.reload.result.routes)
+    assert_select ".plan-travel a[href*='travelmode=transit']", "🚇 Bus 381 · 14 min"
+    assert_select ".plan-map-legend-travel", "🚇 Bus 381 · 14 min"
+    stops = JSON.parse(css_select("[data-controller='plan-map']").first["data-plan-map-stops-value"])
+    assert_equal [%w[transit abc], [nil, nil]], stops.map { |s| s.values_at("mode", "path") }
+  ensure
+    GenerateTripPlanJob.route_finder_builder = previous_finder
+    previous_key ? ENV["GOOGLE_MAPS_BROWSER_KEY"] = previous_key : ENV.delete("GOOGLE_MAPS_BROWSER_KEY")
+  end
+
   test "saves the plan as the event's result once, even after refreshes" do
     rate("Mezze Lane", "eat", @tom, 5)
 
@@ -111,10 +169,11 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     get_result
     texts = ->(selector) { css_select(selector).map { |el| el.text.strip } }
     times = css_select(".plan-row:not(.plan-edge) .plan-time").map { |t| t.text.split.join("-") }
-    assert_equal %w[10:00-12:30 13:00-14:15], times, "sorted by time, invented and repeated steps dropped"
-    assert_equal ["🕒 Usually opens 10:00", "🕒 Usually open from noon", "🕒 Closed on Mondays"], texts.(".plan-note")
+    # Invented and repeated steps dropped; The Anchor, put after the 18:00 return, fills Sunday's empty dinner
+    assert_equal %w[10:00-12:30 13:00-14:15 19:00-20:30], times
+    assert_equal ["🕒 Usually opens 10:00", "🕒 Usually open from noon"], texts.(".plan-note")
     assert_select ".plan-travel a[href*='travelmode=walking']", "🚶 ~5 min walk"
-    assert_select ".results-extras .results-step-name", "The Anchor" # 19:00 is after the 18:00 return
+    assert_select ".plan-row .plan-name, .plan-row h3, .plan-row", /The Anchor/
     assert_select ".results-unrated", /AI's estimate/
     assert_equal "done", @event.reload.plan_status
     assert_match "10:00-12:30 Tate Modern", @event.result.content

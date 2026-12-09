@@ -9,6 +9,6 @@ class ResultsController < ApplicationController
     @result = @event.result
     return redirect_to event_path(@event), notice: "The plan isn't ready yet." unless @result
 
-    @plan = ResultPlanBuilder.new(@event, ai_plan: @result.plan)
+    @plan = ResultPlanBuilder.new(@event, ai_plan: @result.plan, routes: @result.routes)
   end
 end
