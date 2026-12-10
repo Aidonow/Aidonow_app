@@ -295,6 +295,34 @@ class LaunchVoteTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", event_result_path(@event), "LET'S GO !!!"
   end
 
+  test "plan decided: a boarding pass with a stamp, the members jumping and confetti, only at that step" do
+    @event.update!(destination: "Paris, France")
+    @event.invitations.find_by(user: @guest).update!(status: "accepted")
+    @event.preferences.create!(user: @guest)
+    @event.update_columns(vote_deadline: 1.minute.ago, suggestions_status: "ready")
+    mezze = @event.suggestions.create!(name: "Mezze Lane", kind: "eat")
+    sign_in @org
+
+    get event_path(@event)
+    assert_select ".boarding-pass", 0
+    assert_select ".confetti", 0
+
+    @event.create_result!(content: "Day 1", plan: { "days" => [{ "date" => @event.time_from.to_date.iso8601,
+      "steps" => [{ "suggestion_id" => mezze.id, "start" => "12:30", "end" => "13:45" }] }], "left_out" => [] })
+    mezze.votes.create!(user: @org, rating: 5)
+    get event_path(@event)
+    assert_select ".vote-tracker-title", "Your plan is ready 🎉"
+    assert_select ".vote-tracker .confetti[aria-hidden=true] .confetti-piece", 30
+    assert_select ".boarding-pass" do
+      assert_select ".boarding-pass-destination", /Paris/
+      assert_select ".boarding-pass-country", "France"
+      assert_select ".boarding-pass-info dd", /1 place/
+      assert_select ".boarding-pass-stamp", "Plan decided ✓"
+      assert_select ".boarding-avatars .boarding-avatar", 2
+      assert_select ".boarding-avatar .visually-hidden", "Hugo"
+    end
+  end
+
   test "rejects an invalid number of hours" do
     @event.preferences.create!(user: @guest)
     sign_in @org

@@ -48,7 +48,7 @@
   <% when 3 %>
     <h3 class="vote-tracker-title">Vote open</h3>
     <p class="caption mb-0">
-      Closes <%= l(event.vote_deadline, format: :short) %>
+      <Closes></Closes> <%= l(event.vote_deadline, format: :short) %>
       (in <%= distance_of_time_in_words_to_now(event.vote_deadline) %>)
       · <strong><%= event.voted_count %> of <%= event.members.size %></strong> voted
     </p>
@@ -64,8 +64,9 @@
       <h3 class="vote-tracker-title">Vote closed</h3>
       <p class="caption mb-0">Ended <%= l(event.vote_deadline, format: :short) %>. Nobody rated the suggestions.</p>
     <% else %>
-      <h3 class="vote-tracker-title">Vote closed</h3>
-      <p class="caption mb-0">Ended <%= l(event.vote_deadline, format: :short) %>.</p>
+      <h3 class="vote-tracker-title">Your plan is ready 🎉</h3>
+      <p class="caption mb-0">Vote ended <%= l(event.vote_deadline, format: :short) %>.</p>
+      <%= render "events/boarding_pass", event: event %>
     <% end %>
   <% end %>
 
