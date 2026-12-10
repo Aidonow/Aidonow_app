@@ -1,231 +1,224 @@
-# Demo data: friends to invite + a few trips.
-# Idempotent: run `bin/rails db:seed` as often as you like.
-# Every seeded account uses the password "password".
+# Demo data for the demo at Le Wagon: 4 members and 3 events with their plan decided.
+# - Happening now: "Paris Le Wagon", Thu 10 Dec 2026 09:00 → Sat 12 Dec 01:00.
+#   Fri 11: the Demo Day at the campus (15:00-18:00), then the batch party at Point Éphémère (19:00-01:00).
+# - History: "London – 3 days" (13-15 Nov 2026) and the Aidonow Team's Saturday night out (5 Dec 2026):
+#   a dinner near the campus, then a ping-pong bar.
+# Then (Google, optional) photos and real routes, with the EVENT_ID the seed prints:
+#   bin/rails db:seed && bin/rails suggestions:locate plans:routes EVENT_ID=<ids>
+#
+# The organizer is Jean; Daniel, Eve and Elyas are invited.
+# Development: deletes everything first; Jean is jean@aidonow.test, Daniel daniel@aidonow.me;
+# every account uses the password "password".
+# Production (Heroku, see docs/heroku-deploy.md): only on purpose, with SEED_DEMO=yes and a
+# SEED_PASSWORD. Jean is aido@aido.com: kept as it is when it already exists (name, avatar and
+# password too), only its demo events are replaced. The 3 guests (daniel@aidonow.test, eve@…,
+# elyas@…) are deleted and created again. Real users and their trips are not touched.
+
+ORGANIZER_EMAIL = Rails.env.production? ? "aido@aido.com" : "jean@aidonow.test"
+GUESTS = {
+  (Rails.env.production? ? "daniel@aidonow.test" : "daniel@aidonow.me") => { username: "Daniel", avatar: "aido" },
+  "eve@aidonow.test"   => { username: "Eve",   avatar: "photo" },
+  "elyas@aidonow.test" => { username: "Elyas", avatar: "randonnee" }
+}.freeze
+TITLES = ["Paris Le Wagon", "London – 3 days", "Aidonow Team – Saturday night"].freeze
 
 if Rails.env.production?
-  puts "Skipping demo seeds in production."
-  return
+  unless ENV["SEED_DEMO"] == "yes"
+    puts "Skipping demo seeds in production (set SEED_DEMO=yes to create the demo events)."
+    return
+  end
+  PASSWORD = ENV["SEED_PASSWORD"].to_s
+  abort "SEED_PASSWORD is missing or too short (8 characters at least): the site is public." if PASSWORD.length < 8
+
+  # Only the demo guests, with everything that is theirs (trips, profiles, votes, notifications)
+  User.where(email: GUESTS.keys).destroy_all
+  organizer = User.find_by(email: ORGANIZER_EMAIL)
+  organizer&.events&.where(title: TITLES)&.destroy_all
+  organizer ||= User.create!(email: ORGANIZER_EMAIL, password: PASSWORD, username: "Jean", avatar: "cuisine")
+  puts "Demo guests and events deleted, other users untouched."
+else
+  PASSWORD = "password"
+
+  # Delete everything (children first: foreign keys)
+  [Notification, Vote, Suggestion, Result, Preference, Invitation, Event, User].each(&:delete_all)
+  puts "Database emptied."
+  organizer = User.create!(email: ORGANIZER_EMAIL, password: PASSWORD, username: "Jean", avatar: "cuisine")
 end
 
-PASSWORD = "password"
-FRIENDS = %w[lea hugo mei tom awa karim ines].freeze
+# ---- 4 members, each with an avatar of the app ----
+jean = organizer
+daniel, eve, elyas = GUESTS.map { |email, attrs| User.create!(email: email, password: PASSWORD, **attrs) }
+guests = [daniel, eve, elyas]
+everyone = [jean, *guests]
 
-users = FRIENDS.index_with do |name|
-  User.find_or_create_by!(email: "#{name}@aidonow.test") do |u|
-    u.username = name.capitalize
-    u.password = PASSWORD
-  end
-end
-puts "#{users.size} friends: #{users.values.map(&:email).join(', ')}"
+PREFERENCES = {
+  jean      => { interests: %w[foodie nightlife], budgets: "$$$", constraints: [],
+                 foods: { "traditional" => "like", "steakhouse" => "like" },
+                 notes: "A good dinner and a place to go out after.",
+                 message: "I'm in charge of the drinks 🍻" },
+  daniel    => { interests: %w[culture foodie], budgets: "$$", constraints: [],
+                 foods: { "french" => "like", "streetfood" => "like" },
+                 notes: "A classic bistro and a walk along the water.",
+                 message: "Can't wait for the Demo Day!" },
+  eve       => { interests: %w[culture terrace], budgets: "$$", constraints: [],
+                 foods: { "french" => "like", "italian" => "like" },
+                 notes: "One big museum and a sunny terrace please.",
+                 message: "So happy we're doing this!" },
+  elyas     => { interests: %w[nature shopping], budgets: "$", constraints: %w[dog],
+                 foods: { "vegetarian" => "like", "lebanese" => "like" },
+                 notes: "I'm vegetarian and bringing my dog.",
+                 message: "See you there!" }
+}.freeze
 
-def seed_trip(organizer, destination:, from:, to:, guests:, title: nil)
-  # Event defaults a blank title to the destination, so look it up the same way
-  event = organizer.events.find_or_create_by!(destination: destination, title: title.presence || destination) do |e|
-    e.category = "trip"
-    e.kinds = Event::KINDS.keys
-    e.time_from = from
-    e.time_to = to
+def time_at(date, clock) = Time.zone.parse("#{date} #{clock}")
+
+# An event of the organizer with its 3 guests, everyone's profile, the places the AI suggested,
+# everyone's votes and the plan decided.
+# places: name => attributes (position: [lat, lng], no call to Google in the seeds)
+# days: date => [[place name, start, end, way to the next place]] (an end before the start: after midnight)
+def seed_event(organizer, guests, preferences, title:, destination:, category:, from:, to:, places:, days:)
+  event = organizer.events.create!(title: title, destination: destination, category: category,
+                                   kinds: Event::KINDS.keys, time_from: from, time_to: to)
+  guests.each { |user| event.invitations.create!(user: user, status: "accepted") }
+  # Vote already closed, so sharing the profiles below sends no "everyone is ready" notification
+  event.update_columns(vote_deadline: from - 2.days)
+  preferences.each { |user, prefs| event.preferences.create!(user: user, **prefs) }
+
+  members = [organizer, *guests]
+  ids = places.each_with_index.to_h do |(name, attrs), i|
+    latitude, longitude = attrs[:position]
+    place = event.suggestions.create!(name: name, **attrs.except(:position), latitude: latitude, longitude: longitude)
+    # 4 or 5 stars each: every place is liked enough to be planned
+    members.each_with_index { |user, m| place.votes.create!(user: user, rating: (i + m).even? ? 5 : 4) }
+    [name, place.id]
   end
-  guests.each do |user, status|
-    event.invitations.find_or_create_by!(user: user) { |i| i.status = status }
-  end
+
+  plan = {
+    "days" => days.map do |date, steps|
+      { "date" => date.iso8601,
+        "steps" => steps.map do |name, start, finish, travel|
+          { "suggestion_id" => ids.fetch(name), "start" => start, "end" => finish, "travel_to_next" => travel }
+        end }
+    end,
+    "left_out" => []
+  }
+
+  # Everyone voted, the vote is closed, the plan is decided
+  event.preferences.update_all(voted_at: from - 2.days)
+  event.update_columns(suggestions_status: "ready", plan_status: "done")
+  event.create_result!(content: ResultPlanBuilder.new(event, ai_plan: plan).to_text, plan: plan)
   event
 end
 
-lea, hugo, mei, tom, awa, karim, ines = users.values_at(*FRIENDS)
+# ---- Happening now: Paris Le Wagon, Thu 10 Dec 09:00 → Sat 12 Dec 01:00 ----
+thursday = Date.new(2026, 12, 10)
+friday = thursday + 1
+paris = seed_event(
+  organizer, guests, PREFERENCES,
+  title: "Paris Le Wagon", destination: "Paris, France", category: "trip",
+  from: time_at(thursday, "09:00"), to: time_at(friday + 1, "01:00"),
+  places: {
+    "Musée du Louvre" => { kind: "activity", emoji: "🏛️", label: "Museum", price: "$$", area: "1st arrondissement",
+                           content: "🖼️ The Mona Lisa and 35,000 works\n🎨 Matches culture", position: [48.8606, 2.3376] },
+    "Bouillon Chartier" => { kind: "eat", emoji: "🍲", label: "Bouillon", price: "$", area: "Grands Boulevards",
+                             content: "🕰️ A Parisian canteen since 1896\n💶 Matches every budget", position: [48.8719, 2.3434] },
+    "Musée d'Orsay" => { kind: "activity", emoji: "🎨", label: "Museum", price: "$$", area: "Rive Gauche",
+                         content: "🌻 Monet, Van Gogh and Renoir\n🎨 Matches culture", position: [48.8600, 2.3266] },
+    "Le Relais de l'Entrecôte" => { kind: "eat", emoji: "🥩", label: "Steak frites", price: "$$", area: "Saint-Germain",
+                                    content: "🍟 One dish only: steak frites\n🥩 Jean's wish", position: [48.8541, 2.3328] },
+    "Sainte-Chapelle" => { kind: "activity", emoji: "⛪", label: "Chapel", price: "$", area: "Île de la Cité",
+                           content: "🌈 1,113 stained-glass windows\n🎨 Matches culture", position: [48.8554, 2.3450] },
+    "L'As du Fallafel" => { kind: "eat", emoji: "🧆", label: "Falafel", price: "$", area: "Le Marais",
+                            content: "🌱 Vegetarian pita, the best in the Marais\n🐶 Takeaway, dog friendly",
+                            position: [48.8575, 2.3590] },
+    "Musée Carnavalet" => { kind: "activity", emoji: "🏺", label: "Museum", price: "Free", area: "Le Marais",
+                            content: "📜 The history of Paris, free entry\n🎨 Matches culture", position: [48.8576, 2.3626] },
+    "Campus Le Wagon Paris – Demo Day" => { kind: "activity", emoji: "🚀", label: "Demo Day", price: "Free",
+                                            area: "Oberkampf", content: "💻 The final projects of the batch\n🎤 Cheer for the team!",
+                                            position: [48.8653, 2.3793] },
+    "Batch party – Point Éphémère" => { kind: "activity", emoji: "🎉", label: "Party", price: "$", area: "Canal Saint-Martin",
+                                        content: "📍 200 Quai de Valmy, 75010 Paris\n🥂 The batch celebrates!",
+                                        position: [48.8817, 2.3685] }
+  },
+  days: {
+    thursday => [["Musée du Louvre", "09:30", "12:30", "~15 min walk"],
+                 ["Bouillon Chartier", "12:45", "14:00", "~20 min by metro"],
+                 ["Musée d'Orsay", "14:45", "17:30", "~15 min walk"],
+                 ["Le Relais de l'Entrecôte", "19:30", "21:00", nil]],
+    friday => [["Sainte-Chapelle", "10:00", "11:30", "~20 min walk"],
+               ["L'As du Fallafel", "12:00", "13:15", "~5 min walk"],
+               ["Musée Carnavalet", "13:30", "14:30", "~20 min by metro"],
+               ["Campus Le Wagon Paris – Demo Day", "15:00", "18:00", "~20 min by metro"],
+               ["Batch party – Point Éphémère", "19:00", "01:00", nil]]
+  }
+)
 
-seed_trip(lea, destination: "London", title: "London weekend",
-          from: 2.weeks.from_now.beginning_of_week(:saturday).change(hour: 10),
-          to: 2.weeks.from_now.beginning_of_week(:saturday).advance(days: 1).change(hour: 18),
-          guests: { hugo => "accepted", mei => "accepted", tom => "pending", awa => "pending" })
+# ---- History: London, Fri 13 → Sun 15 Nov ----
+london_day = Date.new(2026, 11, 13)
+london = seed_event(
+  organizer, guests, PREFERENCES,
+  title: "London – 3 days", destination: "London, United Kingdom", category: "trip",
+  from: time_at(london_day, "10:00"), to: time_at(london_day + 2, "18:00"),
+  places: {
+    "British Museum" => { kind: "activity", emoji: "🏛️", label: "Museum", price: "Free", area: "Bloomsbury",
+                          content: "🗿 The Rosetta Stone, free entry\n🎨 Matches culture", position: [51.5194, -0.1270] },
+    "Dishoom Covent Garden" => { kind: "eat", emoji: "🍛", label: "Indian", price: "$$", area: "Covent Garden",
+                                 content: "🫓 Bombay café, famous black daal\n🌱 Vegetarian friendly", position: [51.5124, -0.1269] },
+    "National Gallery" => { kind: "activity", emoji: "🖼️", label: "Museum", price: "Free", area: "Trafalgar Square",
+                            content: "🌻 Van Gogh's Sunflowers\n🎨 Matches culture", position: [51.5089, -0.1283] },
+    "Flat Iron Soho" => { kind: "eat", emoji: "🥩", label: "Steakhouse", price: "$$", area: "Soho",
+                          content: "🥩 Great steak at a fair price\n🥩 Jean's wish", position: [51.5133, -0.1367] },
+    "Tower of London" => { kind: "activity", emoji: "🏰", label: "Castle", price: "$$$", area: "Tower Hill",
+                           content: "👑 The Crown Jewels\n🎨 Matches culture", position: [51.5081, -0.0759] },
+    "Arabica Borough Market" => { kind: "eat", emoji: "🧆", label: "Lebanese", price: "$$", area: "Borough Market",
+                                  content: "🥙 Levantine mezze under the market's arches\n🌱 Elyas' wish", position: [51.5052, -0.0906] },
+    "Tate Modern" => { kind: "activity", emoji: "🎨", label: "Museum", price: "Free", area: "Bankside",
+                       content: "🏭 Modern art in a power station\n🎨 Matches culture", position: [51.5076, -0.0994] },
+    "Padella" => { kind: "eat", emoji: "🍝", label: "Italian", price: "$$", area: "Borough",
+                   content: "🍝 Fresh pasta made every day\n🍝 Eve's wish", position: [51.5054, -0.0905] },
+    "Hyde Park" => { kind: "activity", emoji: "🌳", label: "Park", price: "Free", area: "Kensington",
+                     content: "🦢 The Serpentine lake\n🌿 Matches nature", position: [51.5073, -0.1657] },
+    "The Churchill Arms" => { kind: "eat", emoji: "🍺", label: "Pub", price: "$$", area: "Kensington",
+                              content: "🌸 A pub covered in flowers\n🐶 Dogs welcome", position: [51.5068, -0.1947] },
+    "Portobello Road Market" => { kind: "activity", emoji: "🛍️", label: "Market", price: "Free", area: "Notting Hill",
+                                  content: "🧳 Antiques and colourful houses\n🛍️ Matches shopping", position: [51.5150, -0.2050] }
+  },
+  days: {
+    london_day => [["British Museum", "10:30", "13:00", "~15 min walk"],
+                   ["Dishoom Covent Garden", "13:15", "14:30", "~10 min walk"],
+                   ["National Gallery", "15:00", "17:00", "~15 min walk"],
+                   ["Flat Iron Soho", "19:30", "21:00", nil]],
+    london_day + 1 => [["Tower of London", "10:00", "12:30", "~20 min walk"],
+                       ["Arabica Borough Market", "13:00", "14:15", "~15 min walk"],
+                       ["Tate Modern", "14:45", "17:00", "~10 min walk"],
+                       ["Padella", "19:30", "21:00", nil]],
+    london_day + 2 => [["Hyde Park", "10:00", "11:30", "~20 min by bus"],
+                       ["The Churchill Arms", "12:30", "14:00", "~15 min walk"],
+                       ["Portobello Road Market", "14:30", "16:00", nil]]
+  }
+)
 
-seed_trip(lea, destination: "Lisbon",
-          from: 3.months.ago.change(hour: 9), to: (3.months.ago + 1.day).change(hour: 20),
-          guests: { hugo => "accepted", mei => "accepted", awa => "accepted" })
+# ---- History: the Aidonow Team's Saturday night out, Sat 5 Dec 19:00 → 01:00 ----
+saturday = Date.new(2026, 12, 5)
+night = seed_event(
+  organizer, guests, PREFERENCES,
+  title: "Aidonow Team – Saturday night", destination: "Paris, France", category: "hangout",
+  from: time_at(saturday, "19:00"), to: time_at(saturday + 1, "01:00"),
+  places: {
+    "Le Servan" => { kind: "eat", emoji: "🍷", label: "Bistro", price: "$$$", area: "11th arrondissement",
+                     content: "👩‍🍳 Modern French bistro near the campus\n🍷 Matches foodie", position: [48.8586, 2.3812] },
+    "Gossima Ping-Pong Bar" => { kind: "activity", emoji: "🏓", label: "Ping-pong bar", price: "$", area: "11th arrondissement",
+                                 content: "📍 4 rue Victor Gelez, 75011 Paris\n🏓 Eight tables and two bars",
+                                 position: [48.8659, 2.3826] }
+  },
+  days: {
+    saturday => [["Le Servan", "19:30", "21:30", "~15 min walk"],
+                 ["Gossima Ping-Pong Bar", "22:00", "01:00", nil]]
+  }
+)
 
-seed_trip(hugo, destination: "Amsterdam",
-          from: 6.weeks.ago.change(hour: 8), to: (6.weeks.ago + 1.day).change(hour: 19),
-          guests: { lea => "accepted", tom => "accepted", ines => "accepted", karim => "declined" })
-
-seed_trip(karim, destination: "Marseille", title: "Calanques day",
-          from: 1.month.from_now.change(hour: 9), to: 1.month.from_now.change(hour: 21),
-          guests: { lea => "pending", ines => "accepted" })
-
-# Paris, in the demo account: Eve, Jean and Elyas have all joined and shared
-# their profile, so the demo user (organizer) can ask the AI for suggestions right away.
-demo = User.find_or_create_by!(email: "demo@example.com") { |u| u.username = "Demo"; u.password = PASSWORD }
-eve, jean, elyas = %w[eve jean elyas].map do |name|
-  User.find_or_create_by!(email: "#{name}@aidonow.test") { |u| u.username = name.capitalize; u.password = PASSWORD }
-end
-paris = seed_trip(demo, destination: "Paris, France", title: "Paris weekend",
-                  from: 3.weeks.from_now.beginning_of_week(:saturday).change(hour: 10),
-                  to: 3.weeks.from_now.beginning_of_week(:saturday).advance(days: 1).change(hour: 19),
-                  guests: { eve => "accepted", jean => "accepted", elyas => "accepted" })
-{
-  demo  => { interests: %w[culture foodie], budgets: "$$", constraints: [],
-             foods: { "french" => "like", "streetfood" => "like", "fastfood" => "like" },
-             notes: "A classic Parisian brasserie and a walk along the Seine at sunset." },
-  eve   => { interests: %w[culture terrace], budgets: "$$", constraints: [],
-             foods: { "french" => "like", "italian" => "like", "seafood" => "like" },
-             notes: "I'd love one big museum and a sunny terrace for lunch.",
-             message: "So happy we're doing this!" },
-  jean  => { interests: %w[foodie nightlife], budgets: "$$$", constraints: [],
-             foods: { "traditional" => "like", "japanese" => "like", "fastfood" => "like" },
-             notes: "A real bistro with steak frites, and a cocktail bar in the evening.",
-             message: "I'm in charge of the wine 🍷" },
-  elyas => { interests: %w[nature shopping], budgets: "$", constraints: %w[dog],
-             foods: { "vegetarian" => "like", "lebanese" => "like", "steakhouse" => "like" },
-             notes: "I'm vegetarian and bringing my dog, so places where dogs are welcome please.",
-             message: "Arriving Saturday morning by train." }
-}.each do |user, prefs|
-  paris.preferences.find_or_initialize_by(user: user).update!(prefs)
-end
-puts "Paris weekend: demo@example.com (organizer), Eve, Jean and Elyas, all profiles shared."
-
-# One trip per tracker step, in the demo account (demo organizer, Eve, Jean and Elyas invited).
-# States are set with update_columns: no job, no OpenAI call. The "generating" trips stay frozen on their step
-# for Event::AI_STALE_AFTER (5 min) after each db:seed; then they show the AI as failed (Barcelona) or restart it (Vienna).
-STEP_PREFS = {
-  demo  => { interests: %w[culture foodie], budgets: "$$", foods: { "french" => "like" } },
-  eve   => { interests: %w[culture terrace], budgets: "$$", foods: { "italian" => "like" } },
-  jean  => { interests: %w[foodie nightlife], budgets: "$$$", foods: { "japanese" => "like" } },
-  elyas => { interests: %w[nature shopping], budgets: "$", constraints: %w[dog], foods: { "vegetarian" => "like" } }
-}.freeze
-STEP_PLACES = [
-  { name: "Trattoria da Enzo", kind: "eat", emoji: "🍝", label: "Italian", price: "$$", area: "Old town",
-    content: "📍 Near the main square\n🍷 Matches foodie" },
-  { name: "Green Bowl", kind: "eat", emoji: "🥗", label: "Vegetarian", price: "$", area: "Centre",
-    content: "🌱 Vegetarian menu\n🐶 Dogs welcome" },
-  { name: "City Museum", kind: "activity", emoji: "🏛️", label: "Museum", price: "$", area: "Old town",
-    content: "🎨 Matches culture" },
-  { name: "Riverside Park", kind: "activity", emoji: "🌳", label: "Park", price: "Free", area: "Riverside",
-    content: "🌿 Matches nature\n🐶 Dogs welcome" }
-].freeze
-
-def seed_step_trip(organizer, guests, destination:, step:, weeks:, shared:)
-  start = weeks.weeks.from_now.beginning_of_week(:saturday).change(hour: 10)
-  event = seed_trip(organizer, destination: destination, title: "#{destination} – #{step}",
-                    from: start, to: start.advance(days: 1).change(hour: 19),
-                    guests: guests.index_with { "accepted" })
-  shared.each { |user| event.preferences.find_or_initialize_by(user: user).update!(STEP_PREFS.fetch(user)) }
-  event
-end
-
-def seed_places(event, ratings)
-  STEP_PLACES.each_with_index do |attrs, i|
-    place = event.suggestions.find_or_create_by!(name: attrs[:name]) { |s| s.assign_attributes(attrs) }
-    ratings.each { |user, stars| place.votes.find_or_create_by!(user: user) { |v| v.rating = stars[i] } }
-  end
-end
-
-guests = [eve, jean, elyas]
-everyone = [demo, *guests]
-ratings = { demo => [5, 3, 4, 4], eve => [4, 2, 5, 3], jean => [5, 4, 3, 2], elyas => [2, 5, 3, 5] }
-
-# 1. Sharing profile: Jean and Elyas haven't shared yet
-seed_step_trip(demo, guests, destination: "Rome", step: "Sharing profile", weeks: 4, shared: [demo, eve])
-
-# 2. All profiles shared, the vote isn't launched yet (the "Launch" button shows)
-seed_step_trip(demo, guests, destination: "Berlin", step: "Ready to launch", weeks: 5, shared: everyone)
-
-# 3. AI finding: vote launched, the AI is still looking
-barcelona = seed_step_trip(demo, guests, destination: "Barcelona", step: "AI finding", weeks: 6, shared: everyone)
-barcelona.update_columns(vote_deadline: 2.days.from_now, suggestions_status: "generating", suggestions_started_at: Time.current)
-
-# 4. Voting: open for 2 more days, Eve and Jean have already voted
-prague = seed_step_trip(demo, guests, destination: "Prague", step: "Voting", weeks: 7, shared: everyone)
-prague.update_columns(vote_deadline: 2.days.from_now, suggestions_status: "ready")
-seed_places(prague, ratings.slice(eve, jean))
-prague.preferences.where(user: [eve, jean]).update_all(voted_at: 1.hour.ago)
-
-# 5. Preparing plan: vote closed with ratings, the AI is building the plan
-vienna = seed_step_trip(demo, guests, destination: "Vienna", step: "Preparing plan", weeks: 8, shared: everyone)
-vienna.update_columns(vote_deadline: 1.hour.ago, suggestions_status: "ready", plan_status: "generating",
-                      plan_started_at: Time.current)
-seed_places(vienna, ratings)
-vienna.preferences.update_all(voted_at: 2.hours.ago)
-
-# 6. Plan decided: the plan is saved
-amsterdam = seed_step_trip(demo, guests, destination: "Amsterdam", step: "Plan decided", weeks: 9, shared: everyone)
-amsterdam.update_columns(vote_deadline: 1.day.ago, suggestions_status: "ready", plan_status: "done")
-seed_places(amsterdam, ratings)
-amsterdam.preferences.update_all(voted_at: 1.day.ago)
-amsterdam.result || amsterdam.create_result!(content: <<~PLAN)
-  Saturday
-  10:00-12:30 City Museum
-  13:00-14:15 Lunch: Trattoria da Enzo
-  15:00-16:30 Riverside Park
-  Sunday
-  12:30-13:30 Lunch: Green Bowl
-PLAN
-puts "Tracker steps (demo@example.com): Rome, Berlin, Barcelona, Prague, Vienna, Amsterdam."
-
-# 7. On the road: Lyon is happening today and tomorrow, with the AI plan saved, to watch the path of the day
-# on "Plan decided!" follow the clock. Dates move to today at each db:seed. Simulate a time in development:
-# /events/:id/result?now=<today>T12:45
-LYON_PLACES = [
-  { name: "Basilique Notre-Dame de Fourvière", kind: "activity", emoji: "⛪", label: "Basilica", price: "Free",
-    area: "Fourvière", content: "🌄 The best view over Lyon\n🎨 Matches culture" },
-  { name: "Daniel et Denise Saint-Jean", kind: "eat", emoji: "🍲", label: "Bouchon lyonnais", price: "$$",
-    area: "Vieux Lyon", content: "🥘 Pâté en croûte and quenelles\n🍷 Matches foodie" },
-  { name: "Traboules du Vieux Lyon", kind: "activity", emoji: "🚪", label: "Walk", price: "Free",
-    area: "Vieux Lyon", content: "🕵️ Hidden Renaissance passages" },
-  { name: "Parc de la Tête d'Or", kind: "activity", emoji: "🌳", label: "Park", price: "Free",
-    area: "6th arrondissement", content: "🌿 Matches nature\n🐶 Dogs welcome" },
-  { name: "Café Comptoir Abel", kind: "eat", emoji: "🍷", label: "Bistro", price: "$$",
-    area: "Ainay", content: "🥩 One of the oldest bouchons in Lyon" },
-  { name: "Musée des Confluences", kind: "activity", emoji: "🦕", label: "Museum", price: "$",
-    area: "Confluence", content: "🔬 Science and anthropology\n🎨 Matches culture" },
-  { name: "Les Halles Paul Bocuse", kind: "eat", emoji: "🧀", label: "Food hall", price: "$$",
-    area: "Part-Dieu", content: "🦪 Oysters, cheese and pralines\n🌱 Vegetarian stands" }
-].freeze
-# Where they are, for the map of the plan: no call to Google in the seeds
-LYON_POSITIONS = {
-  "Basilique Notre-Dame de Fourvière" => [45.7623, 4.8227], "Daniel et Denise Saint-Jean" => [45.7620, 4.8273],
-  "Traboules du Vieux Lyon" => [45.7639, 4.8275], "Parc de la Tête d'Or" => [45.7772, 4.8556],
-  "Café Comptoir Abel" => [45.7540, 4.8258], "Musée des Confluences" => [45.7326, 4.8181],
-  "Les Halles Paul Bocuse" => [45.7629, 4.8506]
-}.freeze
-# [place, start, end, trip to the next place] — day 1 then day 2
-LYON_DAYS = [
-  [["Basilique Notre-Dame de Fourvière", "10:00", "11:30", "~15 min walk"],
-   ["Daniel et Denise Saint-Jean", "12:00", "13:30", "~5 min walk"],
-   ["Traboules du Vieux Lyon", "14:00", "16:00", "~20 min by metro"],
-   ["Parc de la Tête d'Or", "16:30", "18:30", "~25 min by metro"],
-   ["Café Comptoir Abel", "20:00", "22:00", nil]],
-  [["Musée des Confluences", "10:00", "12:30", "~20 min by tram"],
-   ["Les Halles Paul Bocuse", "13:00", "14:30", nil]]
-].freeze
-
-today = Time.zone.today
-lyon = seed_trip(demo, destination: "Lyon", title: "Lyon – On the road",
-                 from: today.in_time_zone.change(hour: 9), to: (today + 1).in_time_zone.change(hour: 18),
-                 guests: guests.index_with { "accepted" })
-# Already seeded on another day: move the trip to today
-lyon.update!(time_from: today.in_time_zone.change(hour: 9), time_to: (today + 1).in_time_zone.change(hour: 18))
-everyone.each { |user| lyon.preferences.find_or_initialize_by(user: user).update!(STEP_PREFS.fetch(user)) }
-lyon.preferences.update_all(voted_at: 2.days.ago)
-lyon.update_columns(vote_deadline: 2.days.ago, suggestions_status: "ready", plan_status: "done")
-
-lyon_ids = LYON_PLACES.to_h do |attrs|
-  place = lyon.suggestions.find_or_create_by!(name: attrs[:name]) { |s| s.assign_attributes(attrs) }
-  latitude, longitude = LYON_POSITIONS.fetch(attrs[:name])
-  place.update_columns(latitude: latitude, longitude: longitude)
-  everyone.each_with_index { |user, i| place.votes.find_or_create_by!(user: user) { |v| v.rating = [5, 4][i % 2] } }
-  [attrs[:name], place.id]
-end
-
-lyon_plan = {
-  "days" => LYON_DAYS.each_with_index.map do |steps, i|
-    { "date" => (today + i).iso8601,
-      "steps" => steps.map do |name, start, finish, travel|
-        { "suggestion_id" => lyon_ids.fetch(name), "start" => start, "end" => finish, "travel_to_next" => travel }
-      end }
-  end,
-  "left_out" => []
-}
-(lyon.result || lyon.build_result).update!(content: ResultPlanBuilder.new(lyon, ai_plan: lyon_plan).to_text, plan: lyon_plan)
-puts "On the road (demo@example.com): Lyon, today and tomorrow, plan decided."
-
-puts "#{Event.count} trips, #{Invitation.count} invitations."
-puts "Log in with any of them, e.g. lea@aidonow.test / #{PASSWORD}"
+events = [paris, london, night]
+events.each { |event| puts "#{event.title}: #{event.time_from} → #{event.time_to}" }
+puts "Members: #{everyone.map(&:email).join(', ')} / " \
+     "#{Rails.env.production? ? 'SEED_PASSWORD (aido@aido.com, Jean: its own password if it already existed)' : PASSWORD}"
+puts "Photos and real routes (Google): bin/rails suggestions:locate plans:routes EVENT_ID=#{events.map(&:id).join(',')}"

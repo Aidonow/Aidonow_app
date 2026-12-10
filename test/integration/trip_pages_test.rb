@@ -81,6 +81,24 @@ class TripPagesTest < ActionDispatch::IntegrationTest
     assert_equal %w[London Rome Lisbon], titles.map { |t| t.split.first }
   end
 
+  test "a trip happening now is on top, out of Coming up, with the Now badge" do
+    rome = @org.events.create!(destination: "Rome", category: "trip", time_from: 10.days.from_now)
+    rome.update_columns(time_from: 2.hours.ago, time_to: 2.days.from_now, updated_at: 1.day.ago)
+    @upcoming.touch(time: 1.hour.from_now)
+    sign_in @org
+    get root_path
+    titles = css_select(".trip-card .card-title-sm").map { |t| t.text.split.first }
+    assert_equal %w[Rome London Lisbon], titles
+    # Rome comes before the "Coming up" title, London after it
+    page = response.body
+    assert page.index("Rome") < page.index("Coming up")
+    assert page.index("Coming up") < page.index("London")
+    assert_select ".trip-card .chip-now", 1
+    assert_equal "Now", css_select(".trip-card").first.at_css(".chip-now").text.strip
+    assert_equal "Happening now", css_select(".trip-card").first.at_css(".trip-status-now").text.strip
+    assert_select ".trip-status-now", 1
+  end
+
   test "a pending invite gets the coral card" do
     sign_in @guest
     get root_path

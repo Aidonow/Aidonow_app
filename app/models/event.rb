@@ -217,6 +217,26 @@ class Event < ApplicationRecord
     date.nil? || date >= Time.current
   end
 
+  # An end before 06:00 is the night of the day before ("19:00" → "01:00": an evening out)
+  OVERNIGHT_UNTIL = 6
+
+  # The date of the last day: the end date, or the day before for an end in the night.
+  # 00:00 is not the night: it means "no time chosen" in the trip form (the whole day).
+  def last_day
+    return time_from&.to_date unless time_to
+
+    day = time_to.to_date
+    night = time_to.hour < OVERNIGHT_UNTIL && time_to.strftime("%H:%M") != "00:00"
+    night && time_from && day > time_from.to_date ? day - 1 : day
+  end
+
+  # Happening right now: started, not over yet (no end time: until the end of the start day)
+  def ongoing?
+    return false unless time_from
+
+    Time.current.between?(time_from, time_to || time_from.end_of_day)
+  end
+
   # Events the user organizes or is invited to
   def self.accessible_by(user)
     left_joins(:invitations)

@@ -195,6 +195,17 @@ class ResultPlanBuilderTest < ActiveSupport::TestCase
     assert_equal "Didn't fit the schedule", builder.leftover_reason(builder.leftovers.first)
   end
 
+  test "the AI plan: an evening out ending after midnight, with no empty day for the night" do
+    @event.update!(time_from: Time.zone.local(2027, 11, 13, 19), time_to: Time.zone.local(2027, 11, 14, 1))
+    dinner = place("Bistro", "eat", 5)
+    party = place("Party", "activity", 5)
+    builder = ResultPlanBuilder.new(@event.reload, ai_plan: ai_plan([dinner.id, "19:00", "20:30"], [party.id, "21:00", "01:00"]))
+
+    assert_equal 1, builder.days.size
+    assert_equal ["19:00-20:30 Bistro", "21:00-01:00 Party"], timeline(builder)
+    assert_equal Time.zone.local(2027, 11, 14, 1), builder.days.first.steps.last.ends_at
+  end
+
   test "ignores ratings from someone who is no longer a member" do
     place("Mezze", "eat", 5, 1) # Lea 5, Tom 1
     @event.invitations.find_by(user: @tom).update!(status: "declined")

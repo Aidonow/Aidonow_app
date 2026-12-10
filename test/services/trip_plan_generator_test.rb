@@ -38,14 +38,27 @@ class TripPlanGeneratorTest < ActiveSupport::TestCase
     rules = TripPlanGenerator::SYSTEM_PROMPT
     assert_match(/Use only the supplied place IDs, each at most once/, rules)
     assert_match(/Every ID appears exactly once/, rules)
-    assert_match(/Respect the group's constraints/, rules)
-    assert_match(/trip window > meals > route > number of places/, rules)
+    assert_match(/Never exclude a place because of a group constraint/, rules)
+    assert_match(/trip window > meals > balanced days > route > number of places/, rules)
     assert_match(/Nothing starts before arrival; everything ends by departure/, rules)
     assert_match(/A short outing uses only its window/, rules)
     assert_match(/never before 12:00/, rules)
     assert_match(/never before 19:00/, rules)
     assert_match(/One zone per day, or neighbouring zones/, rules)
     assert_match(/Never state opening hours, closing days or admission times/, rules)
+  end
+
+  test "the rules: visits spread evenly over the days, no empty afternoon, at most three a day" do
+    rules = TripPlanGenerator::SYSTEM_PROMPT
+    assert_match(/full days differ by at most one visit/, rules)
+    assert_match(/no gap over 2.5 hours between two steps, the break before dinner included/, rules)
+    assert_match(/At most three visits per day besides the meals/, rules)
+    assert_match(/Visits happen before dinner/, rules)
+    assert_match(/Fill the free hours of partial days too/, rules)
+    assert_match(/only when no day has room left/, rules)
+    assert_match(/A day is full when the group is there from 11:00 or earlier until 21:00 or later/, rules)
+    assert_match(/visits spread evenly, no gap over 2.5 hours on full days/, rules)
+    assert_match(/Start the first visit within 1 hour of arrival/, rules)
   end
 
   test "the places close to each other are grouped in zones, with the nearest zones" do

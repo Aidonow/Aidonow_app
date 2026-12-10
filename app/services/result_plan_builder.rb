@@ -186,7 +186,7 @@ class ResultPlanBuilder
         next unless place && starts_at && !used.include?(place.suggestion.id)
 
         ends_at = clock(date, step["end"])
-        ends_at = nil if ends_at && ends_at <= starts_at
+        ends_at = after_midnight(ends_at) if ends_at && ends_at <= starts_at
         next unless fits?(starts_at, ends_at || starts_at + MIN_STAY)
 
         used << place.suggestion.id
@@ -388,9 +388,7 @@ class ResultPlanBuilder
 
   def first_date = @event.time_from.to_date
 
-  def last_date
-    @event.time_to.present? ? @event.time_to.to_date : first_date
-  end
+  def last_date = @event.last_day
 
   def dates = (first_date..last_date).first(MAX_DAYS)
 
@@ -400,6 +398,11 @@ class ResultPlanBuilder
 
   # A time of 00:00 means "no time chosen" in the trip form: the whole day is free
   def time_chosen?(time) = time.present? && time.strftime("%H:%M") != "00:00"
+
+  # An end before the start: the next morning when it is a late night ("19:00"-"01:00"), else no end
+  def after_midnight(ends_at)
+    ends_at + 1.day if ends_at.hour < Event::OVERNIGHT_UNTIL
+  end
 
   # Within the arrival and departure times (when they were chosen)
   def fits?(starts_at, ends_at)
