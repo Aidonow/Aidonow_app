@@ -37,6 +37,13 @@ module EventsHelper
     end
   end
 
+  # Number of places in the decided plan (the boarding pass of the tracker)
+  def plan_places_count(event)
+    return 0 unless event.result
+
+    ResultPlanBuilder.new(event, ai_plan: event.result.plan).days.sum { |day| day.steps.size }
+  end
+
   # Home card: "Happening now" during the trip, else the text of the step in progress,
   # otherwise of the last one done. [label, css modifier]
   def card_status(event)

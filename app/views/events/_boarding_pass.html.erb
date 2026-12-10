@@ -1,0 +1,51 @@
+<%# locals: event — step 5 of the tracker, the plan is decided: a boarding pass slides in, a "Plan decided"
+    stamp lands on it, the members' avatars jump in turn on its stub and confetti falls on the tracker.
+    Played at each visit; the page refreshes itself by morphing, which keeps it as it is (no replay).
+    Reduced motion: everything is shown still, without confetti. %>
+<% members = event.members %>
+<% places = plan_places_count(event) %>
+<% city, country = event.destination.to_s.split(",", 2).map(&:strip) %>
+
+<div class="confetti" aria-hidden="true">
+  <% 30.times do |i| %>
+    <span class="confetti-piece confetti-c<%= i % 4 %>" style="--x: <%= (i * 37) % 100 %>%; --delay: <%= ((i * 7) % 10) / 10.0 %>s; --spin: <%= (i.even? ? 1 : -1) * (360 + (i * 53) % 360) %>deg; --drift: <%= ((i * 29) % 60) - 30 %>px"></span>
+  <% end %>
+</div>
+
+<div class="boarding-pass">
+  <div class="boarding-pass-main">
+    <div class="boarding-pass-head">
+      <%= image_tag "aidonow-mark.png", alt: "", width: 18, height: 18 %>
+      <span>Boarding pass</span>
+    </div>
+    <div class="boarding-pass-destination"><span aria-hidden="true">✈️</span> <%= city %></div>
+    <% if country.present? %><div class="boarding-pass-country"><%= country %></div><% end %>
+    <dl class="boarding-pass-info">
+      <div>
+        <dt>Dates</dt>
+        <dd><%= trip_days(event) %></dd>
+      </div>
+      <% if (duration = trip_duration(event)) %>
+        <div>
+          <dt>Duration</dt>
+          <dd><%= duration %></dd>
+        </div>
+      <% end %>
+      <div>
+        <dt>Plan</dt>
+        <dd><%= pluralize(places, "place") %></dd>
+      </div>
+    </dl>
+    <span class="boarding-pass-stamp">Plan decided ✓</span>
+  </div>
+  <div class="boarding-pass-stub">
+    <ul class="boarding-avatars" aria-label="Travellers">
+      <% members.each_with_index do |member, i| %>
+        <li class="boarding-avatar" style="--i: <%= i %>">
+          <%= avatar(member, size: "lg") %>
+          <span class="visually-hidden"><%= display_name(member) %></span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</div>
