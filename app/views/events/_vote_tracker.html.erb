@@ -35,7 +35,7 @@
       <div class="ai-orbit" aria-hidden="true" style="--n: <%= members.size %>">
         <picture class="ai-logo-drawing">
           <source srcset="<%= asset_path("aidonow-logo.png") %>" media="(prefers-reduced-motion: reduce)">
-          <%= image_tag "aidonow-logo-dessin.gif", alt: "", width: 120, height: 120 %>
+          <%= image_tag "aidonow-logo-dessin-hd.gif", alt: "", width: 120, height: 120 %>
         </picture>
         <% members.each_with_index do |member, i| %>
           <span class="ai-orbit-avatar" style="--i: <%= i %>"><%= avatar(member, size: "lg") %></span>

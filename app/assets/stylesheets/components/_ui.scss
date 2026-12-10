@@ -105,6 +105,7 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
 .trip-status-votes    { background: #FFF1C2; color: #7A5B00; }
 .trip-status-plan     { background: #FFE6D5; color: #A3480F; }
 .trip-status-done     { background: $mint; color: #0E5E47; }
+.trip-status-now      { background: #0E5E47; color: #fff; }
 
 .add-tile {
   display: block;
@@ -137,6 +138,22 @@ a.card-ad:hover { border-color: $coral; color: $ink; }
 .chip-sun   { background: $sun; }
 .chip-mint  { background: $mint; color: #0E5E47; }
 .chip-coral { background: $coral; color: #fff; font-weight: 800; }
+// A trip happening right now (home card): a "live" dot that pulses
+.chip-now   { background: $mint; color: #0E5E47; font-weight: 800; }
+.chip-now-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: chip-now-pulse 1.6s ease-in-out infinite;
+}
+@keyframes chip-now-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .35; transform: scale(.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip-now-dot { animation: none; }
+}
 
 // Radio buttons rendered as chips
 .chip-radio {

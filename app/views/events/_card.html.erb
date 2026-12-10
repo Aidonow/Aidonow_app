@@ -9,7 +9,10 @@
 <% classes = [hero ? "card-hero" : "card-ad", "trip-card", "card-tone-#{event.id % ApplicationHelper::AVATAR_COLORS}",
               ("trip-card-invite" if invited), ("trip-card-past" unless event.upcoming?), "mb-3 text-decoration-none"] %>
 <%= link_to event_path(event), class: classes.compact.join(" ") do %>
-  <div class="d-flex justify-content-between align-items-center">
+  <div class="d-flex justify-content-between align-items-center gap-2">
+    <% if event.ongoing? %>
+      <span class="chip chip-now"><span class="chip-now-dot" aria-hidden="true"></span>Now</span>
+    <% end %>
     <% if invited %>
       <span class="chip chip-coral">New invite</span>
     <% end %>

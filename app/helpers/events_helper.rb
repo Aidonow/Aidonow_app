@@ -37,8 +37,11 @@ module EventsHelper
     end
   end
 
-  # Home card: the text of the step in progress, otherwise of the last one done. [label, css modifier]
+  # Home card: "Happening now" during the trip, else the text of the step in progress,
+  # otherwise of the last one done. [label, css modifier]
   def card_status(event)
+    return ["Happening now", "now"] if event.ongoing?
+
     steps = tracker_steps(event)
     step = steps.find { |s| s[:state] == "active" } || steps.reverse.find { |s| s[:state] == "done" } || steps.first
     key = step[:state] == "done" && step[:key] == "plan" ? "done" : step[:key]

@@ -23,9 +23,9 @@ module ApplicationHelper
     [event.time_from, event.time_to].compact.map { |t| trip_time(t) }.join(" → ")
   end
 
-  # "Sat 14 Nov → Sun 15 Nov", without the hours (event cards)
+  # "Sat 14 Nov → Sun 15 Nov", without the hours (event cards). An end in the night: the day before
   def trip_days(event)
-    [event.time_from, event.time_to].compact.map { |t| t.strftime("%a %-d %b") }.uniq.join(" → ")
+    [event.time_from&.to_date, (event.last_day if event.time_to)].compact.map { |d| d.strftime("%a %-d %b") }.uniq.join(" → ")
   end
 
   def trip_time(time)
@@ -37,7 +37,7 @@ module ApplicationHelper
   def trip_duration(event)
     return unless event.time_from && event.time_to
 
-    days = (event.time_to.to_date - event.time_from.to_date).to_i + 1
+    days = (event.last_day - event.time_from.to_date).to_i + 1
     [pluralize(days, "day"), (pluralize(days - 1, "night") if days > 1)].compact.join(", ")
   end
 end

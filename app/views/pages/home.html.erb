@@ -11,6 +11,10 @@
       <span class="caption">My profile</span>
     <% end %>
 
+    <% @now.each do |event| %>
+      <%= render "events/card", event: event %>
+    <% end %>
+
     <% if @upcoming.any? %>
       <h2 class="section-title">Coming up</h2>
       <% @upcoming.each_with_index do |event, i| %>
