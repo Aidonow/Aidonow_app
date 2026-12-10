@@ -7,14 +7,14 @@
 #   bin/rails db:seed && bin/rails suggestions:locate plans:routes EVENT_ID=<ids>
 #
 # The organizer is Jean; Daniel, Eve and Elyas are invited.
-# Development: deletes everything first; Jean is jean@aidonow.test, Daniel daniel@aidonow.me;
-# every account uses the password "password".
+# Development: deletes everything first; Jean is aido@aido.com (password "123456"),
+# Daniel daniel@aidonow.me; the guests use the password "password".
 # Production (Heroku, see docs/heroku-deploy.md): only on purpose, with SEED_DEMO=yes and a
 # SEED_PASSWORD. Jean is aido@aido.com: kept as it is when it already exists (name, avatar and
 # password too), only its demo events are replaced. The 3 guests (daniel@aidonow.test, eve@…,
 # elyas@…) are deleted and created again. Real users and their trips are not touched.
 
-ORGANIZER_EMAIL = Rails.env.production? ? "aido@aido.com" : "jean@aidonow.test"
+ORGANIZER_EMAIL = "aido@aido.com"
 GUESTS = {
   (Rails.env.production? ? "daniel@aidonow.test" : "daniel@aidonow.me") => { username: "Daniel", avatar: "aido" },
   "eve@aidonow.test"   => { username: "Eve",   avatar: "photo" },
@@ -42,7 +42,7 @@ else
   # Delete everything (children first: foreign keys)
   [Notification, Vote, Suggestion, Result, Preference, Invitation, Event, User].each(&:delete_all)
   puts "Database emptied."
-  organizer = User.create!(email: ORGANIZER_EMAIL, password: PASSWORD, username: "Jean", avatar: "cuisine")
+  organizer = User.create!(email: ORGANIZER_EMAIL, password: "123456", username: "Jean", avatar: "cuisine")
 end
 
 # ---- 4 members, each with an avatar of the app ----
@@ -220,5 +220,5 @@ night = seed_event(
 events = [paris, london, night]
 events.each { |event| puts "#{event.title}: #{event.time_from} → #{event.time_to}" }
 puts "Members: #{everyone.map(&:email).join(', ')} / " \
-     "#{Rails.env.production? ? 'SEED_PASSWORD (aido@aido.com, Jean: its own password if it already existed)' : PASSWORD}"
+     "#{Rails.env.production? ? 'SEED_PASSWORD (aido@aido.com, Jean: its own password if it already existed)' : "#{PASSWORD} (aido@aido.com: 123456)"}"
 puts "Photos and real routes (Google): bin/rails suggestions:locate plans:routes EVENT_ID=#{events.map(&:id).join(',')}"
